@@ -299,22 +299,30 @@ impl Inner {
             .list
             .with_untracked(|l| l.iter().any(|n| n.id == id && n.transient));
         if transient {
-            self.list.update(|l| l.retain(|n| n.id != id));
+            self.close(id, Closed::Expired);
         }
-        self.emit_closed(id, Closed::Expired);
     }
 
     fn invoke(&self, id: u32, key: &str, resident: bool) {
+        let had = self.list.with_untracked(|l| l.iter().any(|n| n.id == id));
+        if !had {
+            return;
+        }
+        if !resident {
+            self.list.update(|l| l.retain(|n| n.id != id));
+            self.popups.update(|p| p.retain(|n| *n != id));
+        }
         let conn = self.conn.clone();
         let key = key.to_owned();
         dbus::spawn(async move {
             if let Ok(emitter) = SignalEmitter::new(&conn, PATH) {
                 let _ = Daemon::action_invoked(&emitter, id, &key).await;
+                if !resident {
+                    let _ =
+                        Daemon::notification_closed(&emitter, id, Closed::Dismissed as u32).await;
+                }
             }
         });
-        if !resident {
-            self.close(id, Closed::Dismissed);
-        }
     }
 
     /// Keeps a notification a program sent, in place of the one it replaces.

@@ -90,6 +90,13 @@ fn notifications_are_kept_shown_and_answered() {
             .iter()
             .any(|(m, i, a)| (m.as_str(), *i, a.as_str()) == e)
     };
+    let heard_pos = |e: (&str, u32, &str)| {
+        heard
+            .lock()
+            .unwrap()
+            .iter()
+            .position(|(m, i, a)| (m.as_str(), *i, a.as_str()) == e)
+    };
 
     let info: (String, String, String, String) = zbus::block_on(async {
         client
@@ -152,16 +159,53 @@ fn notifications_are_kept_shown_and_answered() {
     until("the close", || {
         heard_has(("NotificationClosed", first, "2"))
     });
+    assert!(
+        heard_pos(("ActionInvoked", first, "default")).unwrap()
+            < heard_pos(("NotificationClosed", first, "2")).unwrap()
+    );
     assert!(server.notifications().is_empty() && server.popups().is_empty());
 
-    // One that expires leaves the screen but stays kept.
-    let second = notify(&client, 0, "Soon gone", "", &[], HashMap::new(), 150);
+    // One that expires leaves the screen, stays kept, and remains actionable without closing.
+    let second = notify(
+        &client,
+        0,
+        "Soon gone",
+        "",
+        &["run", "Run"],
+        HashMap::new(),
+        150,
+    );
     until("it to show", || server.popups().len() == 1);
     until("it to expire", || server.popups().is_empty());
-    until("the expiry", || {
-        heard_has(("NotificationClosed", second, "1"))
-    });
+    std::thread::sleep(Duration::from_millis(100));
+    anti_webui_core::channel::pump();
+    assert!(!heard_has(("NotificationClosed", second, "1")));
     assert_eq!(server.notifications()[0].id, second);
+
+    // Clicking the persisted notification after popup expiry still emits ActionInvoked then Closed.
+    server.notifications()[0].invoke("run");
+    until("the persisted action", || {
+        heard_has(("ActionInvoked", second, "run"))
+    });
+    until("the persisted close", || {
+        heard_has(("NotificationClosed", second, "2"))
+    });
+    assert!(
+        heard_pos(("ActionInvoked", second, "run")).unwrap()
+            < heard_pos(("NotificationClosed", second, "2")).unwrap()
+    );
+    assert!(server.notifications().is_empty());
+
+    // Transient notifications expire completely and emit NotificationClosed(Expired).
+    let mut transient_hints = HashMap::new();
+    transient_hints.insert("transient", Value::from(true));
+    let ephemeral = notify(&client, 0, "Ephemeral", "", &[], transient_hints, 150);
+    until("transient to show", || server.popups().len() == 1);
+    until("transient to expire", || server.popups().is_empty());
+    until("the transient expiry", || {
+        heard_has(("NotificationClosed", ephemeral, "1"))
+    });
+    assert!(server.notifications().is_empty());
 
     // Replacing one keeps its id, and the old one's time doesn't count any more.
     let third = notify(&client, 0, "Short", "", &[], HashMap::new(), 200);
@@ -174,7 +218,7 @@ fn notifications_are_kept_shown_and_answered() {
     });
     std::thread::sleep(Duration::from_millis(400));
     assert!(server.popups().iter().any(|n| n.id == third));
-    assert_eq!(server.notifications().len(), 2);
+    assert_eq!(server.notifications().len(), 1);
 
     // The program closes it itself.
     zbus::block_on(async {
@@ -194,7 +238,7 @@ fn notifications_are_kept_shown_and_answered() {
     let mut critical = HashMap::new();
     critical.insert("urgency", Value::from(2u8));
     let loud = notify(&client, 0, "Loud", "", &[], critical, -1);
-    until("both", || server.notifications().len() == 3);
+    until("both", || server.notifications().len() == 2);
     let popups: Vec<u32> = server.popups().iter().map(|n| n.id).collect();
     assert_eq!(popups, [loud]);
     assert_eq!(server.notifications()[0].expires, None, "critical stays");
