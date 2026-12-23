@@ -85,7 +85,7 @@ pub use slider::{SliderStyle, range_slider, slider, styled_slider};
 pub use snackbar::{Snackbar, Snackbars, snackbars};
 pub use sortable::{sortable_list, sortable_row};
 pub use split_button::{SplitButtonStyle, split_button};
-pub use surface::Ink;
+pub use surface::{Ink, set_ripples};
 pub use switch::{SwitchStyle, styled_switch, switch};
 pub use tabs::{Tab, TabsStyle, icon_tab, styled_tabs, tab, tabs};
 pub use text_field::{TextFieldStyle, dropdown_field, outlined_text_field, text_field};

@@ -68,6 +68,18 @@ pub(super) fn check_shader() -> Result<(), String> {
 const HOVER: f32 = 0.08;
 const FOCUS: f32 = 0.10;
 const PRESS: f32 = 0.10;
+/// How strong the state layer is while pressed when there are no ripples.
+const PRESS_FLAT: f32 = 0.16;
+
+thread_local! {
+    static RIPPLES: Cell<bool> = const { Cell::new(true) };
+}
+
+/// Whether presses show as ripples, which they do unless this turned them off. Without them the
+/// state layer gets stronger while pressed. It holds for the thread, and for presses from then on.
+pub fn set_ripples(on: bool) {
+    RIPPLES.set(on);
+}
 const FADE_IN: Duration = Duration::from_millis(75);
 const GROW: Duration = Duration::from_millis(225);
 const FADE_OUT: Duration = Duration::from_millis(150);
@@ -135,6 +147,9 @@ impl Ripples {
 
     /// Starts a ripple that goes from a point to the center of the box, or that is there all along.
     fn press(&self, path: Option<([f32; 2], [f32; 2])>) {
+        if !RIPPLES.get() {
+            return;
+        }
         let now = Instant::now();
         let ripple = Ripple {
             path,
@@ -277,6 +292,8 @@ impl Ink {
         effect(move || {
             let target = if off() {
                 0.0
+            } else if pressed.get() && !RIPPLES.get() {
+                PRESS_FLAT
             } else if focused.get() {
                 FOCUS
             } else if hovered.get() {
