@@ -64,6 +64,10 @@ pub struct Notification {
     pub transient: bool,
     /// The program's `.desktop` file, without `.desktop`.
     pub desktop_entry: Option<String>,
+    /// Optional `0..=100` progress percentage from `hints["value"]`.
+    pub progress: Option<i32>,
+    /// Optional stack/synchronous tag (`x-canonical-private-synchronous`, `synchronous`, `x-dunst-stack-tag`).
+    pub synchronous: Option<String>,
     received: Instant,
 }
 
@@ -85,6 +89,8 @@ impl PartialEq for Notification {
             && self.resident == other.resident
             && self.transient == other.transient
             && self.desktop_entry == other.desktop_entry
+            && self.progress == other.progress
+            && self.synchronous == other.synchronous
     }
 }
 
@@ -362,13 +368,28 @@ impl Daemon {
         hints: Props,
         expire_timeout: i32,
     ) -> u32 {
+        let synchronous = synchronous_hint(&hints);
+        let progress = progress_hint(&hints);
         let replaces = replaces_id != 0
             && self
                 .0
                 .list
                 .with_untracked(|l| l.iter().any(|n| n.id == replaces_id));
+        let sync_replace = if replaces_id == 0 {
+            synchronous.as_deref().and_then(|tag| {
+                self.0.list.with_untracked(|l| {
+                    l.iter()
+                        .find(|n| n.synchronous.as_deref() == Some(tag))
+                        .map(|n| n.id)
+                })
+            })
+        } else {
+            None
+        };
         let id = if replaces {
             replaces_id
+        } else if let Some(existing_id) = sync_replace {
+            existing_id
         } else {
             self.0.next.fetch_add(1, Ordering::Relaxed)
         };
@@ -407,6 +428,8 @@ impl Daemon {
             resident: get(&hints, "resident").unwrap_or(false),
             transient: get(&hints, "transient").unwrap_or(false),
             desktop_entry: get::<String>(&hints, "desktop-entry").filter(|d| !d.is_empty()),
+            progress,
+            synchronous,
             received: Instant::now(),
         });
         id
@@ -445,6 +468,42 @@ impl Daemon {
         id: u32,
         action_key: &str,
     ) -> zbus::Result<()>;
+}
+
+/// Extracts an integer hint across common D-Bus numeric types.
+fn int_hint(hints: &Props, key: &str) -> Option<i64> {
+    let v = hints.get(key)?;
+    i32::try_from(v.clone())
+        .map(i64::from)
+        .or_else(|_| u32::try_from(v.clone()).map(i64::from))
+        .or_else(|_| u8::try_from(v.clone()).map(i64::from))
+        .or_else(|_| i16::try_from(v.clone()).map(i64::from))
+        .or_else(|_| u16::try_from(v.clone()).map(i64::from))
+        .or_else(|_| i64::try_from(v.clone()))
+        .ok()
+}
+
+/// Optional `0..=100` progress percentage from `hints["value"]`.
+fn progress_hint(hints: &Props) -> Option<i32> {
+    let raw = int_hint(hints, "value")
+        .or_else(|| int_hint(hints, "x-canonical-private-synchronous-value"))?;
+    if raw < 0 {
+        None
+    } else {
+        Some(raw.clamp(0, 100) as i32)
+    }
+}
+
+/// Optional stack/synchronous replacement tag.
+fn synchronous_hint(hints: &Props) -> Option<String> {
+    [
+        "x-canonical-private-synchronous",
+        "synchronous",
+        "x-dunst-stack-tag",
+    ]
+    .iter()
+    .map(|k| string(hints, k))
+    .find(|s| !s.is_empty())
 }
 
 /// A picture in a hint: width, height, row stride, alpha, bits per sample, channels and bytes.
@@ -611,5 +670,48 @@ mod tests {
         b.with_levels(|_, _, l| px = l.to_vec());
         assert_eq!(px, [1, 2, 3, 255, 4, 5, 6, 255]);
         assert!(image_from(1, 1, 4, true, 16, 4, &[0; 8]).is_none());
+    }
+
+    #[test]
+    fn progress_hint_parses_numeric_types_and_clamps() {
+        let with = |val: zbus::zvariant::Value<'_>| {
+            let mut m = Props::new();
+            m.insert("value".into(), val.try_to_owned().unwrap());
+            m
+        };
+        assert_eq!(progress_hint(&with(42_i32.into())), Some(42));
+        assert_eq!(progress_hint(&with(75_u32.into())), Some(75));
+        assert_eq!(progress_hint(&with(15_u8.into())), Some(15));
+        assert_eq!(progress_hint(&with(120_i64.into())), Some(100));
+        assert_eq!(progress_hint(&with((-1_i32).into())), None);
+        assert_eq!(progress_hint(&Props::new()), None);
+        let mut fallback = Props::new();
+        fallback.insert(
+            "x-canonical-private-synchronous-value".into(),
+            zbus::zvariant::Value::from(33_i32).try_to_owned().unwrap(),
+        );
+        assert_eq!(progress_hint(&fallback), Some(33));
+    }
+
+    #[test]
+    fn synchronous_hint_checks_known_tag_keys() {
+        for key in [
+            "x-canonical-private-synchronous",
+            "synchronous",
+            "x-dunst-stack-tag",
+        ] {
+            let mut m = Props::new();
+            m.insert(
+                key.into(),
+                zbus::zvariant::Value::from("sync-tag").try_to_owned().unwrap(),
+            );
+            assert_eq!(synchronous_hint(&m).as_deref(), Some("sync-tag"));
+        }
+        let mut empty = Props::new();
+        empty.insert(
+            "synchronous".into(),
+            zbus::zvariant::Value::from("").try_to_owned().unwrap(),
+        );
+        assert_eq!(synchronous_hint(&empty), None);
     }
 }

@@ -52,6 +52,10 @@ pub struct Player {
     pub album: String,
     /// Where the cover is, usually a `file://` or `https://` URL.
     pub art_url: Option<String>,
+    /// The media's page or stream URL (`xesam:url`), when the player reports one.
+    pub url: Option<String>,
+    /// Process ID owning this MPRIS bus connection, when reported by the session bus.
+    pub pid: Option<u32>,
     pub length: Option<Duration>,
     pub can_go_next: bool,
     pub can_go_previous: bool,
@@ -111,6 +115,15 @@ impl Player {
 
     pub fn previous(&self) -> Task<Result<(), ServiceError>> {
         self.call("Previous")
+    }
+
+    /// Asks the player to bring its window / active media tab to the front (`org.mpris.MediaPlayer2.Raise`).
+    pub fn raise(&self) -> Task<Result<(), ServiceError>> {
+        let name = self.name.clone();
+        dbus::run(async move {
+            let conn = dbus::session().await?;
+            dbus::call(&conn, &name, PATH, ROOT, "Raise", &()).await
+        })
     }
 
     /// Goes forward by `seconds`, or back if it is negative.
@@ -197,6 +210,7 @@ struct Entry {
     name: String,
     /// Its unique name, which its signals come from.
     owner: String,
+    pid: Option<u32>,
     root: Props,
     player: Props,
     position: (Duration, Instant),
@@ -228,9 +242,14 @@ impl Entry {
             title: string(&meta, "xesam:title"),
             artists: get::<Vec<String>>(&meta, "xesam:artist")
                 .or_else(|| get::<String>(&meta, "xesam:artist").map(|a| vec![a]))
-                .unwrap_or_default(),
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|a| !a.trim().is_empty())
+                .collect(),
             album: string(&meta, "xesam:album"),
             art_url: get::<String>(&meta, "mpris:artUrl").filter(|u| !u.is_empty()),
+            url: get::<String>(&meta, "xesam:url").filter(|u| !u.is_empty()),
+            pid: self.pid,
             length,
             can_go_next: get(&self.player, "CanGoNext").unwrap_or(false),
             can_go_previous: get(&self.player, "CanGoPrevious").unwrap_or(false),
@@ -301,6 +320,10 @@ impl Players {
                 Err(_) => return,
             },
         };
+        let pid = match owner.as_str().try_into() {
+            Ok(n) => bus.get_connection_unix_process_id(n).await.ok(),
+            Err(_) => None,
+        };
         let root = dbus::get_all(conn, &owner, PATH, ROOT)
             .await
             .unwrap_or_default();
@@ -312,6 +335,7 @@ impl Players {
         let mut entry = Entry {
             name: name.to_owned(),
             owner,
+            pid,
             root,
             player,
             position,
@@ -444,6 +468,8 @@ mod tests {
             artists: Vec::new(),
             album: String::new(),
             art_url: None,
+            url: None,
+            pid: None,
             length: Some(Duration::from_secs(10)),
             can_go_next: false,
             can_go_previous: false,

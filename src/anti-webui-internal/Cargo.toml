@@ -29,6 +29,7 @@ shell-power-profiles = ["wayland-shell", "anti-webui-wayland-shell/power-profile
 shell-bluetooth = ["wayland-shell", "anti-webui-wayland-shell/bluetooth"]
 shell-media = ["wayland-shell", "anti-webui-wayland-shell/media"]
 shell-notifications = ["wayland-shell", "anti-webui-wayland-shell/notifications"]
+shell-jobs = ["wayland-shell", "anti-webui-wayland-shell/jobs"]
 shell-tray = ["wayland-shell", "anti-webui-wayland-shell/tray"]
 shell-session = ["wayland-shell", "anti-webui-wayland-shell/session"]
 shell-audio = ["wayland-shell", "anti-webui-wayland-shell/audio"]

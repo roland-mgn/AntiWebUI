@@ -53,6 +53,10 @@ pub struct AudioStream {
     pub muted: bool,
     /// It records rather than plays.
     pub input: bool,
+    /// Whether the stream is actively running (not suspended, idle, or corked).
+    pub running: bool,
+    /// Process ID owning this stream, when PipeWire reports `application.process.id`.
+    pub pid: Option<u32>,
     /// The device it plays to or records from, when it is linked to one.
     pub target: Option<u32>,
 }
@@ -246,6 +250,7 @@ struct Node {
     proxy: *mut Object,
     hook: Box<SpaHook>,
     props: HashMap<String, String>,
+    node_state: c_int,
     volumes: Vec<f32>,
     muted: bool,
     state: *mut State,
@@ -500,6 +505,9 @@ impl State {
             .filter(|n| matches!(n.kind, Kind::Playback | Kind::Recording))
             .map(|n| {
                 let input = n.kind == Kind::Recording;
+                let corked = prop(n, "pulse.corked") == "true";
+                let running = n.node_state == ffi::NODE_STATE_RUNNING && !corked;
+                let pid = prop(n, "application.process.id").parse::<u32>().ok();
                 AudioStream {
                     id: n.id,
                     app_name: ["application.name", "node.description", "node.name"]
@@ -512,6 +520,8 @@ impl State {
                     volume: volume(&n.volumes),
                     muted: n.muted,
                     input,
+                    running,
+                    pid,
                     target: self.links.values().find_map(|&(out, into)| match input {
                         false if out == n.id => Some(into),
                         true if into == n.id => Some(out),
@@ -666,6 +676,7 @@ unsafe extern "C" fn global(
             proxy,
             hook: SpaHook::new(),
             props,
+            node_state: 0,
             volumes: Vec::new(),
             muted: false,
             state,
@@ -766,11 +777,19 @@ unsafe extern "C" fn node_info(data: *mut c_void, info: *const NodeInfo) {
     // SAFETY: `data` is a node of the state, on PipeWire's thread; `info` is PipeWire's for the
     // length of the call.
     let (node, info) = unsafe { (&mut *data.cast::<Node>(), &*info) };
-    if info.change_mask & ffi::NODE_CHANGE_MASK_PROPS == 0 {
+    let mut changed = false;
+    if info.change_mask & ffi::NODE_CHANGE_MASK_STATE != 0 {
+        node.node_state = info.state;
+        changed = true;
+    }
+    if info.change_mask & ffi::NODE_CHANGE_MASK_PROPS != 0 {
+        // SAFETY: as above.
+        node.props.extend(unsafe { ffi::dict(info.props) });
+        changed = true;
+    }
+    if !changed {
         return;
     }
-    // SAFETY: as above.
-    node.props.extend(unsafe { ffi::dict(info.props) });
     // SAFETY: the state outlives its nodes.
     unsafe { &*node.state }.publish();
 }

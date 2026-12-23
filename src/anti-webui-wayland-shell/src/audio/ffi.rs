@@ -111,7 +111,9 @@ pub struct NodeInfo {
     pub n_params: u32,
 }
 
+pub const NODE_CHANGE_MASK_STATE: u64 = 1 << 2;
 pub const NODE_CHANGE_MASK_PROPS: u64 = 1 << 3;
+pub const NODE_STATE_RUNNING: c_int = 3;
 
 #[repr(C)]
 pub struct DeviceInfo {

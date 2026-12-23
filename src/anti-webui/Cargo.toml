@@ -55,6 +55,8 @@ shell-bluetooth = ["wayland-shell", "anti-webui-internal/shell-bluetooth"]
 shell-media = ["wayland-shell", "anti-webui-internal/shell-media"]
 ## Being the notification daemon, in `anti_webui::shell`.
 shell-notifications = ["wayland-shell", "anti-webui-internal/shell-notifications"]
+## Tracking KDE KIO file transfers and background jobs through `org.kde.kuiserver`.
+shell-jobs = ["wayland-shell", "anti-webui-internal/shell-jobs"]
 ## The system tray in `anti_webui::shell`.
 shell-tray = ["wayland-shell", "anti-webui-internal/shell-tray"]
 ## Suspend, power off, lock and brightness in `anti_webui::shell`, through logind.
@@ -78,6 +80,7 @@ shell-all = [
     "shell-bluetooth",
     "shell-media",
     "shell-notifications",
+    "shell-jobs",
     "shell-tray",
     "shell-session",
     "shell-audio",

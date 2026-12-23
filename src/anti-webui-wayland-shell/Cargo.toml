@@ -46,6 +46,8 @@ bluetooth = ["dbus"]
 media = ["dbus"]
 ## Being the notification daemon (`org.freedesktop.Notifications`).
 notifications = ["dbus"]
+## Tracking file transfers and KDE KIO jobs through `org.kde.kuiserver`.
+jobs = ["dbus"]
 ## The system tray (StatusNotifierItem and dbusmenu).
 tray = ["dbus", "dep:anti-webui-widgets"]
 ## Suspending, powering off, locking and the screen's brightness through logind.

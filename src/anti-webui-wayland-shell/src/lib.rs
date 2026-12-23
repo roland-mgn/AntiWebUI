@@ -52,6 +52,8 @@ mod media;
 mod network;
 #[cfg(feature = "niri")]
 pub mod niri;
+#[cfg(feature = "jobs")]
+mod jobs;
 #[cfg(feature = "notifications")]
 mod notifications;
 mod output;
@@ -88,6 +90,8 @@ pub use lock::{LockState, SessionLock, lock_session, lock_state, spawn_lock_sess
 pub use media::{Media, PlaybackStatus, Player, media};
 #[cfg(feature = "network")]
 pub use network::{AccessPoint, Connectivity, NetError, Network, Security, Wired, network};
+#[cfg(feature = "jobs")]
+pub use jobs::{Job, JobServer, JobState, job_server};
 #[cfg(feature = "notifications")]
 pub use notifications::{Notification, NotificationServer, Urgency, notification_server};
 #[cfg(feature = "power-profiles")]
@@ -147,6 +151,8 @@ pub mod prelude {
     pub use crate::{LockState, SessionLock, lock_session, spawn_lock_session};
     #[cfg(feature = "media")]
     pub use crate::{Media, PlaybackStatus, Player, media};
+    #[cfg(feature = "jobs")]
+    pub use crate::{Job, JobServer, JobState, job_server};
     #[cfg(feature = "notifications")]
     pub use crate::{Notification, NotificationServer, notification_server};
     #[cfg(feature = "power-profiles")]
