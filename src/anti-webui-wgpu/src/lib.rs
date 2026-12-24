@@ -177,6 +177,10 @@ pub struct WindowRenderer {
     dxgi: Option<dxgi::Swapchain>,
 }
 
+/// Memory is reserved in small blocks that grow as needed. The default starts at 128 MiB and goes
+/// on to 256 MiB, most of which a user interface leaves unused.
+pub(crate) const MEMORY_HINTS: wgpu::MemoryHints = wgpu::MemoryHints::MemoryUsage;
+
 impl Gpu {
     /// Creates the GPU context together with the first window's surface.
     ///
@@ -285,6 +289,7 @@ impl Gpu {
             label: Some("anti-webui"),
             required_features: video_features(&adapter) | cache_feature,
             required_limits: crate::device_limits(&adapter),
+            memory_hints: MEMORY_HINTS,
             ..Default::default()
         }))
         .map_err(GpuError::Device)?;
@@ -347,6 +352,7 @@ impl Gpu {
         let open = || {
             pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
                 required_features: video_features(&adapter),
+                memory_hints: MEMORY_HINTS,
                 ..Default::default()
             }))
         };

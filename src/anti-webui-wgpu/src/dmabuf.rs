@@ -150,6 +150,7 @@ impl Gpu {
                         label: Some("anti-webui"),
                         required_features: crate::video_features(&adapter),
                         required_limits: limits,
+                        memory_hints: crate::MEMORY_HINTS,
                         ..Default::default()
                     },
                 )
@@ -212,7 +213,7 @@ unsafe fn open_for_dmabuf(
         hal.open_with_callback(
             crate::video_features(adapter),
             &limits,
-            &wgpu::MemoryHints::default(),
+            &crate::MEMORY_HINTS,
             Some(callback),
         )
     };
