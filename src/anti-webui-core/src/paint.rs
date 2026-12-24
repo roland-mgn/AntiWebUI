@@ -1113,8 +1113,13 @@ impl Painter<'_> {
     fn faded_layer(&mut self, id: NodeId, opacity: f32, cull: RectI) {
         let doc = self.doc;
         let node = &doc.nodes[id];
-        // What is inside keeps the clips that apply to it, rounded ones too.
-        let clip = Clip::from(node.clip);
+        // What is inside keeps the clips that apply to it, rounded ones too. A filter comes after
+        // those and can reach past round corners, so what it makes is cut by them again.
+        let clip = if node.is_filtered() {
+            node.clip_shape()
+        } else {
+            Clip::from(node.clip)
+        };
         let bounds = node.subtree_bounds;
         let reach = node.filter_reach(doc.scale);
         let view = if self.cull {

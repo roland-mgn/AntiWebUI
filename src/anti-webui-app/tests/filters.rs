@@ -176,6 +176,32 @@ fn a_gentle_edge_stays_smooth_through_all_the_steps() {
 }
 
 #[test]
+fn a_blur_stays_in_the_round_corners_around_it() {
+    let (w, h) = (200, 200);
+    let Some(p) = render(w, h, 1.0, || {
+        div().size_full().bg(Color::WHITE).child(
+            div()
+                .absolute()
+                .left(20.0)
+                .top(20.0)
+                .w(160.0)
+                .h(160.0)
+                .rounded(40.0)
+                .overflow_hidden()
+                .child(div().size_full().bg(Color::BLACK).blur(8.0)),
+        )
+    }) else {
+        return;
+    };
+    let darkness = |x, y| 255 - px(&p, w, x, y)[0] as i32;
+    assert!(darkness(100, 100) > 200, "{}", darkness(100, 100));
+    // In the box, but outside of its corners.
+    for (x, y) in [(29, 29), (170, 29), (29, 170), (170, 170)] {
+        assert_eq!(darkness(x, y), 0, "at {x}, {y}");
+    }
+}
+
+#[test]
 fn a_blur_reaches_past_the_box_and_is_seen_there() {
     let (w, h) = (200, 200);
     let Some(p) = render(w, h, 1.0, || {
