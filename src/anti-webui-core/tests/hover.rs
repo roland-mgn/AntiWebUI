@@ -187,3 +187,27 @@ fn a_wheel_under_a_still_pointer_is_pointing() {
     moved(&mut ui, 50.0, 10.0);
     assert_eq!(hovered.get_untracked(), Some(1));
 }
+
+#[test]
+fn an_edge_that_does_not_wait_is_hovered_as_the_pointer_comes_in() {
+    let names = signal(vec![1, 2, 3]);
+    let hovered = signal(None::<u32>);
+    let edge = signal(false);
+    let mut ui = mount(move || {
+        div()
+            .size_full()
+            .on_hover(move |inside| edge.set(inside))
+            .hover_at_rest()
+            .child(rows(names, hovered))
+    });
+
+    entered(&mut ui, 50.0, 50.0);
+    assert!(edge.get_untracked(), "it doesn't wait for a move");
+    assert_eq!(hovered.get_untracked(), None, "what is in it does");
+    moved(&mut ui, 51.0, 50.0);
+    assert_eq!(hovered.get_untracked(), Some(2));
+    ui.handle_event(WindowEvent::PointerLeft);
+    ui.update();
+    assert!(!edge.get_untracked());
+    assert_eq!(hovered.get_untracked(), None);
+}

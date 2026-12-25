@@ -33,6 +33,8 @@ pub struct Listeners {
     pub pointer_up: Option<Handler<PointerEvent>>,
     pub pointer_move: Option<Handler<PointerEvent>>,
     pub hover: Option<Rc<dyn Fn(bool)>>,
+    /// Hovered as soon as the pointer is here, without waiting for it to move.
+    pub hover_at_rest: bool,
     pub key_down: Option<Handler<KeyboardEvent>>,
     pub key_up: Option<Handler<KeyboardEvent>>,
     pub scroll: Option<Handler<ScrollEvent>>,

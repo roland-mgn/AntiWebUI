@@ -642,6 +642,14 @@ macro_rules! element_methods {
             self
         }
 
+        /// Takes a pointer that is here as hovering, even if it hasn't moved since it came in. What
+        /// is inside still waits for it to move. It is for edges of the screen that something
+        /// opens at: a pointer thrown against one comes in and can't move any further.
+        pub fn hover_at_rest(mut self) -> Self {
+            self.cfg.listeners.hover_at_rest = true;
+            self
+        }
+
         pub fn on_key_down(mut self, f: impl Fn(&KeyboardEvent) + 'static) -> Self {
             self.cfg.listeners.key_down = also(self.cfg.listeners.key_down.take(), f);
             self

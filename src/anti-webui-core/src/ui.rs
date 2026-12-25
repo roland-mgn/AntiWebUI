@@ -1062,7 +1062,12 @@ impl Ui {
             .map(|t| with_doc(|d| d.ancestors(t)))
             .unwrap_or_default();
         let chain = if self.pointer_still && with_doc(|d| d.state.hovered != chain) {
-            Vec::new()
+            // Only what doesn't wait for a move, and what that is in.
+            with_doc(|d| {
+                let at_rest = |id: &NodeId| d.get(*id).is_some_and(|n| n.listeners.hover_at_rest);
+                let from = chain.iter().position(at_rest).unwrap_or(chain.len());
+                chain[from..].to_vec()
+            })
         } else {
             chain
         };
