@@ -1560,7 +1560,8 @@ impl Renderer {
                 todo.push(source);
             }
         }
-        if todo.len() < 2 {
+        // A browser has no threads for us, and compiles away from the page anyway.
+        if todo.len() < 2 || cfg!(target_arch = "wasm32") {
             for source in todo {
                 self.compile_shader(device, source);
             }

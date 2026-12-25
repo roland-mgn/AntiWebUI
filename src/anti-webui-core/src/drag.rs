@@ -1,6 +1,7 @@
 //! Grabbing things and dragging them about. See `docs/design/23-drag-and-drop.md`.
 
 use crate::event::*;
+use crate::files::{BROWSER_FILES, FilesFrom, ReceivedFile, dragged_files, files_in};
 use crate::geometry::{PointF, PointI, RectI, SizeI};
 use crate::paint::{DragContent, DragVisual, paint_selected_text, paint_snapshot};
 use crate::platform::{CursorIcon, DragOffer, ImePurpose, PlatformRequest};
@@ -9,6 +10,7 @@ use crate::scroll::VelocityTracker;
 use crate::text::edit::{EditData, EditOutcome};
 use crate::text::editor::{EditorData, EditorOutcome};
 use crate::text::selection::{self, node_range};
+use crate::time::Instant;
 use crate::tree::{Document, Node, NodeId, NodeKind, with_doc};
 use crate::ui::{Drag, Press, Ui, can_scroll, edit_point, scroll_node, set_active};
 use crate::view::{IntoView, View, div, portal};
@@ -18,7 +20,6 @@ use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Instant;
 
 /// Logical pixels: what a press may move and still be a click, as for double clicks.
 const THRESHOLD: f32 = 4.0;
@@ -32,7 +33,7 @@ const EDGE_SPEED: f32 = 900.0;
 const PREVIEW_OPACITY: f32 = 0.75;
 
 const TEXT_MIMES: [&str; 3] = ["text/plain;charset=utf-8", "UTF8_STRING", "text/plain"];
-const FILES_MIME: &str = "text/uri-list";
+pub(crate) const FILES_MIME: &str = "text/uri-list";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GrabPhase {
@@ -96,7 +97,10 @@ pub struct ExternalDrag {
 
 impl ExternalDrag {
     pub fn has_files(&self) -> bool {
-        self.mimes.iter().any(|m| m == FILES_MIME)
+        // In a browser the list has addresses.
+        let files =
+            |m: &String| m == BROWSER_FILES || (m == FILES_MIME && !cfg!(target_arch = "wasm32"));
+        self.mimes.iter().any(files)
     }
 
     pub fn has_text(&self) -> bool {
@@ -315,7 +319,7 @@ fn hex(b: u8) -> Option<u8> {
 }
 
 /// `text/uri-list` for these files.
-fn uri_list<P: AsRef<Path>>(files: impl IntoIterator<Item = P>) -> String {
+pub(crate) fn uri_list<P: AsRef<Path>>(files: impl IntoIterator<Item = P>) -> String {
     use std::fmt::Write;
     let mut out = String::new();
     for path in files {
@@ -342,7 +346,7 @@ fn uri_list<P: AsRef<Path>>(files: impl IntoIterator<Item = P>) -> String {
 }
 
 /// The local files of a `text/uri-list`. What isn't one isn't there.
-fn files_of_uri_list(bytes: &[u8]) -> Vec<PathBuf> {
+pub(crate) fn files_of_uri_list(bytes: &[u8]) -> Vec<PathBuf> {
     String::from_utf8_lossy(bytes)
         .lines()
         .filter(|l| !l.starts_with('#'))
@@ -412,6 +416,7 @@ impl GestureConfig {
 type TypedHandler = Rc<dyn Fn(&dyn Any, &DropEvent)>;
 type TypedFilter = Rc<dyn Fn(&dyn Any) -> bool>;
 type BytesHandler = Rc<dyn Fn(&[u8], &DropEvent)>;
+type FilesHandler = Rc<dyn Fn(&[ReceivedFile], &FilesFrom)>;
 
 /// What a node does with what is dragged onto it.
 #[derive(Default)]
@@ -420,12 +425,24 @@ pub(crate) struct DropConfig {
     pub filters: Vec<(TypeId, TypedFilter)>,
     pub over: Vec<(TypeId, TypedHandler)>,
     pub mimes: Vec<(Vec<String>, BytesHandler)>,
+    /// For files that are pasted, too.
+    pub files: Vec<FilesHandler>,
     pub hover: Option<Rc<dyn Fn(bool)>>,
 }
 
 impl DropConfig {
     pub fn is_empty(&self) -> bool {
-        self.drops.is_empty() && self.mimes.is_empty()
+        self.drops.is_empty() && self.mimes.is_empty() && self.files.is_empty()
+    }
+
+    pub fn received(&mut self, f: impl Fn(&[ReceivedFile], &FilesFrom) + 'static) {
+        self.files.push(Rc::new(f));
+    }
+
+    pub(crate) fn tell_files(&self, files: &[ReceivedFile], from: &FilesFrom) {
+        if !files.is_empty() {
+            batch(|| self.files.iter().for_each(|f| f(files, from)));
+        }
     }
 
     pub fn typed_drop<T: 'static>(&mut self, f: impl Fn(&T, &DropEvent) + 'static) {
@@ -518,6 +535,8 @@ enum Accept {
     Mime(String),
     /// As text put in an input, in this format.
     Edit(String),
+    /// As files, in this format.
+    Files(String),
 }
 
 /// Something being dragged.
@@ -632,11 +651,25 @@ fn acceptance(drop: &DropConfig, typed: bool, session: &DragSession) -> Option<A
     {
         return Some(Accept::Value);
     }
-    drop.mimes.iter().find_map(|(mimes, _)| {
+    let in_a_format = drop.mimes.iter().find_map(|(mimes, _)| {
         mimes
             .iter()
             .find(|m| session.mimes.contains(m))
             .map(|m| Accept::Mime(m.clone()))
+    });
+    in_a_format.or_else(|| {
+        let takes = !drop.files.is_empty();
+        takes.then(|| dragged_files(&session.mimes).map(Accept::Files))?
+    })
+}
+
+/// The node that takes files coming to `id`: the innermost of those around it.
+pub(crate) fn files_taker(doc: &Document, id: NodeId) -> Option<NodeId> {
+    doc.ancestors(id).into_iter().find(|id| {
+        doc.get(*id)
+            .filter(|n| !n.is_disabled())
+            .and_then(|n| n.listeners.drop.as_ref())
+            .is_some_and(|d| !d.files.is_empty())
     })
 }
 
@@ -1110,7 +1143,7 @@ impl Ui {
         let action = action.unwrap_or_else(|| action_for(session.allowed, self.modifiers));
         let (value, type_id) = (session.value.clone(), session.type_id);
         let bytes = match &accept {
-            Accept::Mime(mime) | Accept::Edit(mime) => session
+            Accept::Mime(mime) | Accept::Edit(mime) | Accept::Files(mime) => session
                 .items
                 .iter()
                 .find(|(m, _)| m == mime)
@@ -1129,6 +1162,10 @@ impl Ui {
         });
         let (drop, rect) = found?;
         let event = drop_event(p, rect, modifiers, action);
+        if let Accept::Files(mime) = &accept {
+            drop.tell_files(&files_in(mime, &bytes?), &FilesFrom::Drop(event));
+            return Some(action);
+        }
         batch(|| match &accept {
             Accept::Value => {
                 for (_, f) in drop.drops.iter().filter(|(t, _)| *t == type_id) {
@@ -1142,7 +1179,7 @@ impl Ui {
                     f(bytes, &event);
                 }
             }
-            Accept::Edit(_) => {}
+            Accept::Edit(_) | Accept::Files(_) => {}
         });
         Some(action)
     }
@@ -1308,7 +1345,11 @@ impl Ui {
                 next = Some((id, how, Some(found.0)));
                 break;
             }
-            if let Some(takes) = with_doc(|d| edit_accepts(d, id, session)) {
+            // Files come with their names or addresses as text, which isn't what is meant where
+            // files are taken.
+            let as_files = dragged_files(&session.mimes).is_some()
+                && with_doc(|d| files_taker(d, id).is_some());
+            if !as_files && let Some(takes) = with_doc(|d| edit_accepts(d, id, session)) {
                 next = takes.map(|how| (id, how, None));
                 break;
             }
@@ -1322,13 +1363,14 @@ impl Ui {
             });
         }
         let session = self.drag.as_ref().expect("checked");
-        // Blink takes text from elsewhere as a copy: moving it is the source's business.
-        let action =
-            if session.mode == Mode::External && matches!(next, Some((_, Accept::Edit(_), _))) {
-                DragAction::Copy
-            } else {
-                action_for(session.allowed, self.modifiers)
-            };
+        // Blink takes text from elsewhere as a copy: moving it is the source's business. Files are
+        // read, and stay where they are.
+        let copies = matches!(next, Some((_, Accept::Edit(_) | Accept::Files(_), _)));
+        let action = if session.mode == Mode::External && copies {
+            DragAction::Copy
+        } else {
+            action_for(session.allowed, self.modifiers)
+        };
         if session.mode == Mode::Inside {
             let cursor = match (&next, action) {
                 (Some(_), DragAction::Copy) => CursorIcon::Copy,
@@ -1365,7 +1407,7 @@ impl Ui {
         };
         let wanted = session.over.as_ref().and_then(|(_, how)| {
             let mime = match how {
-                Accept::Mime(m) | Accept::Edit(m) => m.clone(),
+                Accept::Mime(m) | Accept::Edit(m) | Accept::Files(m) => m.clone(),
                 // Only so that it can be dropped here: nothing is read.
                 Accept::Value => session.mimes.first()?.clone(),
             };
@@ -1374,6 +1416,23 @@ impl Ui {
         if session.told != wanted {
             session.told = wanted.clone();
             with_doc(|d| d.request(PlatformRequest::AcceptDrag(wanted)));
+        }
+    }
+
+    fn tell_dropped_files(
+        &mut self,
+        node: NodeId,
+        files: &[ReceivedFile],
+        action: DragAction,
+        position: PointF,
+    ) {
+        let found = with_doc(|d| {
+            let n = d.get(node)?;
+            Some((n.listeners.drop.clone()?, d.window_rect(node)?))
+        });
+        if let Some((drop, rect)) = found {
+            let event = drop_event(position, rect, self.modifiers, action);
+            drop.tell_files(files, &FilesFrom::Drop(event));
         }
     }
 
@@ -1448,7 +1507,8 @@ impl Ui {
                 let external = session.mode == Mode::External;
                 if external
                     && let Some((node, how)) = session.over.clone()
-                    && let Accept::Mime(mime) | Accept::Edit(mime) = how.clone()
+                    && let Accept::Mime(mime) | Accept::Edit(mime) | Accept::Files(mime) =
+                        how.clone()
                 {
                     session.awaiting = Some((node, how, action, position));
                     self.set_over(None);
@@ -1469,6 +1529,8 @@ impl Ui {
                     if !bytes.is_empty() {
                         self.drop_into_edit(node, &bytes, position, action, None);
                     }
+                } else if let Some((node, Accept::Files(_), action, position)) = awaiting {
+                    self.tell_dropped_files(node, &files_in(&mime, &bytes), action, position);
                 } else if let Some((node, _, action, position)) = awaiting {
                     let found = with_doc(|d| {
                         let n = d.get(node)?;
@@ -1481,6 +1543,13 @@ impl Ui {
                         let event = drop_event(position, rect, self.modifiers, action);
                         batch(|| f(&bytes, &event));
                     }
+                }
+                self.end_drag(None);
+            }
+            WindowEvent::DropFiles(files) => {
+                let awaiting = self.drag.as_mut().and_then(|s| s.awaiting.take());
+                if let Some((node, Accept::Files(_), action, position)) = awaiting {
+                    self.tell_dropped_files(node, &files, action, position);
                 }
                 self.end_drag(None);
             }

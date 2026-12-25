@@ -4,12 +4,16 @@
 use super::decode;
 use super::{Decoded, Info};
 use anti_webui_style::ImageSource;
+#[cfg(not(target_arch = "wasm32"))]
 use std::collections::VecDeque;
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Condvar, Mutex, OnceLock};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
 /// A thread with nothing to do goes away after this.
+#[cfg(not(target_arch = "wasm32"))]
 const IDLE: Duration = Duration::from_secs(10);
 
 pub(crate) enum Task {
@@ -81,6 +85,7 @@ pub(crate) struct Job {
     pub reply: Arc<Reply>,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 #[derive(Default)]
 struct Queue {
     /// These only read a little and everything waits for them: they go first.
@@ -93,20 +98,52 @@ struct Queue {
     decoded: bool,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 #[derive(Default)]
 struct Pool {
     queue: Mutex<Queue>,
     work: Condvar,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 static POOL: OnceLock<Pool> = OnceLock::new();
 
+#[cfg(not(target_arch = "wasm32"))]
 fn most_threads() -> usize {
     std::thread::available_parallelism()
         .map_or(2, |n| n.get().saturating_sub(1))
         .clamp(1, 4)
 }
 
+/// A browser has no threads for us: each picture is decoded between frames. A path is fetched.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn submit(job: Job) {
+    let ImageSource::Path(path) = &job.source else {
+        return crate::background::spawn("anti-webui images", move || {
+            let source = job.source.clone();
+            work(job, &source);
+        });
+    };
+    let path = path.clone();
+    super::web::fetch(
+        &path.clone(),
+        Box::new(move |bytes| match bytes {
+            Ok(bytes) => crate::background::spawn("anti-webui images", move || {
+                work(job, &ImageSource::Bytes(bytes))
+            }),
+            Err(e) => job.reply.send(Done {
+                source: job.source,
+                target: match job.task {
+                    Task::Probe => None,
+                    Task::Decode { target } => Some(target),
+                },
+                outcome: Outcome::Failed(format!("{}: {e}", path.display())),
+            }),
+        }),
+    );
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn submit(job: Job) {
     keep_heaps_small();
     let pool = POOL.get_or_init(Pool::default);
@@ -127,6 +164,7 @@ pub(crate) fn submit(job: Job) {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn run(pool: &'static Pool) {
     let mut queue = pool.queue.lock().expect("no panics in here");
     loop {
@@ -153,7 +191,8 @@ fn run(pool: &'static Pool) {
         };
         let decodes = matches!(job.task, Task::Decode { .. });
         drop(queue);
-        work(job);
+        let source = job.source.clone();
+        work(job, &source);
         queue = pool.queue.lock().expect("no panics in here");
         queue.decoded |= decodes;
     }
@@ -193,7 +232,8 @@ pub(crate) fn keep_heaps_small() {
 #[cfg(not(all(target_os = "linux", target_env = "gnu")))]
 pub(crate) fn keep_heaps_small() {}
 
-fn work(job: Job) {
+/// `data` is where the picture is read from: the source, or what was fetched for it.
+fn work(job: Job, data: &ImageSource) {
     if job.cancelled.load(Ordering::Relaxed) {
         return;
     }
@@ -203,8 +243,8 @@ fn work(job: Job) {
     };
     // Decoders are fed whatever is in the file. If one panics on it, that picture has failed.
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match target {
-        None => decode::probe(&job.source).map(Outcome::Info),
-        Some(target) => decode::decode(&job.source, target).map(Outcome::Decoded),
+        None => decode::probe(data).map(Outcome::Info),
+        Some(target) => decode::decode(data, target).map(Outcome::Decoded),
     }))
     .unwrap_or_else(|_| Err("the decoder panicked".into()))
     .unwrap_or_else(Outcome::Failed);

@@ -145,7 +145,9 @@ fn main() {
                             button("Fit width")
                                 .on_click(move |_| viewer.set_zoom(PdfZoom::FitWidth)),
                         )
-                        .child(button("Fit page").on_click(move |_| viewer.set_zoom(PdfZoom::FitPage)))
+                        .child(
+                            button("Fit page").on_click(move |_| viewer.set_zoom(PdfZoom::FitPage)),
+                        )
                         .child(button("Rotate").on_click(move |_| viewer.rotate_clockwise()))
                         .child(button("Present").on_click(move |_| viewer.present()))
                         .child(
@@ -208,11 +210,7 @@ fn main() {
                                 Some(Err(e)) => format!("Could not save: {e}"),
                                 None => String::new(),
                             };
-                            let modified = if viewer.is_modified() {
-                                "Modified"
-                            } else {
-                                ""
-                            };
+                            let modified = if viewer.is_modified() { "Modified" } else { "" };
                             format!("{state} {modified} {saving}")
                         })),
                 )

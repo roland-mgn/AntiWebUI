@@ -18,6 +18,9 @@ pub use anti_webui_wgpu as wgpu;
 pub use anti_webui_widgets as widgets;
 
 pub use anti_webui_app::App;
+/// `Instant` and the like as in [`std::time`], which panics when it is asked for the time in a
+/// browser. This is the same as it elsewhere.
+pub use anti_webui_core::time;
 
 /// Drawing with wgpu in a box of the UI: [`gpu_canvas`](gpu::gpu_canvas), and
 /// [`portable_canvas`](gpu::portable_canvas) for a scene drawn on another thread. See

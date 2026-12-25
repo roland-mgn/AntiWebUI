@@ -5,6 +5,8 @@
 //! With `--shot <page> <file.png> [--dark]` it writes a page to a file without a window, and
 //! `SHOWCASE_OPEN=<name>` opens what the page knows by that name first. `--bench` prints
 //! what going through the pages costs, without a window.
+//!
+//! `src/anti-webui/examples/web_chat/build.sh showcase anti-webui-md3e` makes a page of it.
 
 mod pages;
 
@@ -129,7 +131,7 @@ fn bench() {
     use anti_webui::core::Ui;
     use anti_webui::core::event::{Modifiers, PointerButton, WindowEvent};
     use anti_webui::core::geometry::{PointF, Scale, SizeI};
-    use std::time::{Duration, Instant};
+    use anti_webui::time::{Duration, Instant};
 
     let current = signal(0usize);
     let mut ui = Ui::new(move || app_at(current, false));
@@ -200,6 +202,9 @@ fn main() {
     App::new()
         .title("Material 3 Expressive")
         .size(1300, 900)
+        .web_fonts("fonts/noto-sans-jp/index.css")
+        .web_fonts("fonts/noto-sans-mono/index.css")
+        .web_fonts("fonts/twemoji/twemoji.css")
         .run(move || app(first, false))
         .unwrap();
 }

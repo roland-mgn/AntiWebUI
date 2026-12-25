@@ -20,6 +20,9 @@ windows = ["anti-webui-internal/windows"]
 svg = ["anti-webui-internal/svg"]
 ## Text in pictures in SVG, which adds 1.6 MiB.
 svg-text = ["anti-webui-internal/svg-text"]
+## In a browser: the dictionaries for line breaks in Thai, Lao, Khmer and Burmese, for about 1.9 MB
+## more to download. Always there elsewhere. See `docs/design/42-platform-web.md`.
+dictionaries = ["anti-webui-internal/dictionaries"]
 ## Videos, with an FFmpeg found at run time. See `docs/design/24-video.md`.
 video = ["anti-webui-internal/video"]
 ## A PDF viewer on `hayro`. See `docs/design/26-pdf.md`.

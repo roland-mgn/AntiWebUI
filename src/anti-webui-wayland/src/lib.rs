@@ -191,6 +191,12 @@ impl Ctx<'_> {
         self.state.request_paste(self.conn, kind);
     }
 
+    /// Asks for the files on the clipboard, or else its text, or else its picture, which come as
+    /// [`WindowEvent::PasteFiles`] or [`WindowEvent::Paste`].
+    pub fn request_paste_files(&mut self) {
+        self.state.request_paste_files(self.conn);
+    }
+
     /// Something another thread can call to wake up the event loop, which then calls
     /// [`WaylandHandler::woken`].
     pub fn waker(&self) -> Option<impl Fn() + Send + Sync + use<>> {
@@ -504,7 +510,7 @@ struct Instance {
     key: WindowKey,
     queue: wayland_client::EventQueue<State>,
     state: State,
-    paste_rx: mpsc::Receiver<(ClipboardKind, String)>,
+    paste_rx: mpsc::Receiver<WindowEvent>,
     /// The deadline the session slept until; asking again now would give the one after it.
     timer_deadline: Option<Instant>,
     woken: bool,
@@ -966,8 +972,8 @@ impl Instance {
                 state.events.push(WindowEvent::Key(ev));
             }
         }
-        while let Ok((kind, text)) = paste_rx.try_recv() {
-            state.events.push(WindowEvent::Paste { kind, text });
+        while let Ok(pasted) = paste_rx.try_recv() {
+            state.events.push(pasted);
         }
         state.take_dropped_data();
 

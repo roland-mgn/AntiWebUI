@@ -74,6 +74,7 @@ fn server() -> Option<std::sync::MutexGuard<'static, ()>> {
 enum Do {
     SetClipboard(ClipboardKind, String),
     Paste(ClipboardKind),
+    PasteFiles,
     ShowPopup(PopupParams),
     StartDrag(DragOffer),
     Exit,
@@ -106,6 +107,7 @@ impl X11Handler for Recorder {
             match what {
                 Do::SetClipboard(kind, text) => ctx.set_clipboard(kind, text),
                 Do::Paste(kind) => ctx.request_paste(kind),
+                Do::PasteFiles => ctx.request_paste_files(),
                 Do::ShowPopup(params) => ctx.show_popup(params),
                 Do::StartDrag(offer) => ctx.start_drag(offer),
                 Do::Exit => ctx.exit(),
@@ -436,6 +438,97 @@ fn the_clipboard_goes_to_others_in_pieces_and_comes_from_them() {
         unreachable!()
     };
     assert_eq!(text, "theirs ✓");
+    app.stop();
+}
+
+/// Puts these on the clipboard from the test's window and has the app paste, which asks for the
+/// formats and then for some of them. Returns what came of it, and what was asked for.
+fn paste_files(app: &App, me: Window, has: &[(&str, &[u8])]) -> (WindowEvent, Vec<String>) {
+    use x11rb::protocol::xproto::{EventMask, SELECTION_NOTIFY_EVENT, SelectionNotifyEvent};
+    let conn = &app.conn;
+    let atom = |name: &str| {
+        let cookie = conn.intern_atom(false, name.as_bytes()).unwrap();
+        cookie.reply().unwrap().atom
+    };
+    conn.set_selection_owner(me, atom("CLIPBOARD"), x11rb::CURRENT_TIME)
+        .unwrap();
+    conn.sync().unwrap();
+    app.todo.send(Do::PasteFiles).unwrap();
+    let mut asked = Vec::new();
+    let until = Instant::now() + Duration::from_secs(5);
+    while Instant::now() < until {
+        while let Ok(event) = app.events.try_recv() {
+            if matches!(
+                event,
+                WindowEvent::Paste { .. } | WindowEvent::PasteFiles(_)
+            ) {
+                return (event, asked);
+            }
+        }
+        let Some(event) = conn.poll_for_event().unwrap() else {
+            std::thread::sleep(Duration::from_millis(1));
+            continue;
+        };
+        let x11rb::protocol::Event::SelectionRequest(e) = event else {
+            continue;
+        };
+        if e.target == atom("TARGETS") {
+            let formats: Vec<u32> = has.iter().map(|(m, _)| atom(m)).collect();
+            conn.change_property32(
+                PropMode::REPLACE,
+                e.requestor,
+                e.property,
+                AtomEnum::ATOM,
+                &formats,
+            )
+            .unwrap();
+        } else {
+            let (mime, data) = has.iter().find(|(m, _)| atom(m) == e.target).unwrap();
+            asked.push(mime.to_string());
+            conn.change_property8(PropMode::REPLACE, e.requestor, e.property, e.target, data)
+                .unwrap();
+        }
+        let notify = SelectionNotifyEvent {
+            response_type: SELECTION_NOTIFY_EVENT,
+            sequence: 0,
+            time: e.time,
+            requestor: e.requestor,
+            selection: e.selection,
+            target: e.target,
+            property: e.property,
+        };
+        conn.send_event(false, e.requestor, EventMask::NO_EVENT, notify)
+            .unwrap();
+        conn.flush().unwrap();
+    }
+    panic!("nothing was pasted");
+}
+
+#[test]
+fn files_and_pictures_are_pasted_by_the_formats_there_are() {
+    let Some(_turn) = server() else { return };
+    let app = App::start("paste files");
+    let me = helper_window(&app, 0, 0, 1);
+    let picture: &[(&str, &[u8])] = &[("text/html", b"<img>"), ("image/png", b"PNG")];
+    let (event, asked) = paste_files(&app, me, picture);
+    let WindowEvent::PasteFiles(files) = event else {
+        panic!("a picture is a file")
+    };
+    assert_eq!((files[0].name(), files[0].size()), ("image.png", Some(3)));
+    assert_eq!(asked, ["image/png"]);
+    let files: &[(&str, &[u8])] = &[
+        ("UTF8_STRING", b"/tmp/a b"),
+        ("text/uri-list", b"file:///tmp/a%20b\r\n"),
+    ];
+    let (event, asked) = paste_files(&app, me, files);
+    let WindowEvent::PasteFiles(files) = event else {
+        panic!("a file is a file")
+    };
+    assert_eq!(files[0].path(), Some(std::path::Path::new("/tmp/a b")));
+    assert_eq!(asked, ["text/uri-list"]);
+    let latin: &[(&str, &[u8])] = &[("STRING", b"caf\xe9")];
+    let (event, _) = paste_files(&app, me, latin);
+    assert!(matches!(event, WindowEvent::Paste { text, .. } if text == "café"));
     app.stop();
 }
 

@@ -73,8 +73,37 @@ impl Application {
     /// Starts it, apart from this program: it goes on when this ends. It gets an activation token,
     /// so that the compositor lets it come to the front.
     pub fn launch(&self) -> Task<Result<(), ServiceError>> {
-        let (exec, context) = (self.exec.clone(), self.context.clone());
-        task(move || launch(&exec, &context))
+        start(&self.exec, &self.context, Vec::new())
+    }
+
+    /// [`launch`](Self::launch), its command line after `prefix`: a program that runs the
+    /// application in its own place. A shell that is a systemd service takes what it launched with
+    /// it when it stops, unless each has a scope of its own:
+    ///
+    /// ```no_run
+    /// # let app = anti_webui_wayland_shell::apps().all().remove(0);
+    /// app.launch_in([
+    ///     "systemd-run",
+    ///     "--user",
+    ///     "--scope",
+    ///     "--collect",
+    ///     "--expand-environment=no",
+    ///     "--",
+    /// ]);
+    /// ```
+    ///
+    /// Without `--expand-environment=no` (systemd 254 and later), `systemd-run` replaces `${NAME}`
+    /// in the application's arguments itself. Without `--scope`, the service manager runs the
+    /// application, and neither the activation token nor the directory of the entry gets to it.
+    ///
+    /// `Ok` says that the program of `prefix` was started; that the application can't be found is
+    /// only known to that program.
+    pub fn launch_in<I: IntoIterator<Item = S>, S: Into<OsString>>(
+        &self,
+        prefix: I,
+    ) -> Task<Result<(), ServiceError>> {
+        let prefix = prefix.into_iter().map(Into::into).collect();
+        start(&self.exec, &self.context, prefix)
     }
 }
 
@@ -84,8 +113,16 @@ impl AppAction {
     }
 
     pub fn launch(&self) -> Task<Result<(), ServiceError>> {
-        let (exec, context) = (self.exec.clone(), self.context.clone());
-        task(move || launch(&exec, &context))
+        start(&self.exec, &self.context, Vec::new())
+    }
+
+    /// [`Application::launch_in`] for the action.
+    pub fn launch_in<I: IntoIterator<Item = S>, S: Into<OsString>>(
+        &self,
+        prefix: I,
+    ) -> Task<Result<(), ServiceError>> {
+        let prefix = prefix.into_iter().map(Into::into).collect();
+        start(&self.exec, &self.context, prefix)
     }
 }
 
@@ -794,7 +831,17 @@ fn in_terminal(argv: Vec<String>) -> Option<Vec<String>> {
     )
 }
 
-fn launch(exec: &str, context: &Context) -> Result<(), ServiceError> {
+/// [`launch`] on a thread nobody sees.
+fn start(
+    exec: &str,
+    context: &Arc<Context>,
+    prefix: Vec<OsString>,
+) -> Task<Result<(), ServiceError>> {
+    let (exec, context) = (exec.to_owned(), context.clone());
+    task(move || launch(&exec, &context, prefix))
+}
+
+fn launch(exec: &str, context: &Context, prefix: Vec<OsString>) -> Result<(), ServiceError> {
     let failed = |why: String| ServiceError::Failed(why);
     let mut argv = expand(
         split_exec(exec).ok_or_else(|| failed(format!("can't read Exec={exec}")))?,
@@ -806,11 +853,13 @@ fn launch(exec: &str, context: &Context) -> Result<(), ServiceError> {
     if context.terminal {
         argv = in_terminal(argv).ok_or_else(|| failed("no terminal to run it in".into()))?;
     }
+    let mut argv = prefix.into_iter().chain(argv.into_iter().map(Into::into));
+    let program = argv.next().expect("not empty, as checked above");
     let app_id = context.id.strip_suffix(".desktop").unwrap_or(&context.id);
     let token = activation_token(app_id);
-    let mut command = Command::new(&argv[0]);
+    let mut command = Command::new(&program);
     command
-        .args(&argv[1..])
+        .args(argv)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -840,7 +889,7 @@ fn launch(exec: &str, context: &Context) -> Result<(), ServiceError> {
     }
     let mut middle = command
         .spawn()
-        .map_err(|e| failed(format!("can't run {}: {e}", argv[0])))?;
+        .map_err(|e| failed(format!("can't run {}: {e}", program.display())))?;
     let _ = middle.wait();
     Ok(())
 }

@@ -201,6 +201,8 @@ pub(crate) fn compile(
         ),
         Err(e) => {
             eprintln!("[anti-webui] {e}");
+            #[cfg(target_arch = "wasm32")]
+            log::error!("{e}");
             None
         }
     };
@@ -279,8 +281,14 @@ fn create_pipeline(
         multiview_mask: None,
         cache,
     });
-    if let Some(e) = pollster::block_on(scope.pop()) {
+    #[cfg(target_arch = "wasm32")]
+    let error = crate::web::error_now_or_logged(scope.pop(), format!("shader `{}`", source.name));
+    #[cfg(not(target_arch = "wasm32"))]
+    let error = pollster::block_on(scope.pop());
+    if let Some(e) = error {
         eprintln!("[anti-webui] shader `{}`: {e}", source.name);
+        #[cfg(target_arch = "wasm32")]
+        log::error!("shader `{}`: {e}", source.name);
         return None;
     }
     Some(pipeline)

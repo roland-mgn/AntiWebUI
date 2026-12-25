@@ -4,8 +4,9 @@
 
 use crate::{ime, keyboard, manipulation};
 use anti_webui_core::event::{
-    ImeUpdate, KeyEvent, PointerButton, ScrollPhase, ScrollSource, WindowEvent,
+    DragAction, ImeUpdate, KeyEvent, PointerButton, ScrollPhase, ScrollSource, WindowEvent,
 };
+use anti_webui_core::files::uri_list;
 use anti_webui_core::geometry::{PointF, PointI, Scale, SizeI};
 use anti_webui_core::platform::{CursorIcon, ImeState, PopupKind};
 use std::cell::{Cell, RefCell};
@@ -25,6 +26,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, VK_F4, VK_PROCESSKEY,
     VK_SPACE,
 };
+use windows::Win32::UI::Shell::{DragFinish, DragQueryPoint, HDROP};
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{PCWSTR, w};
 
@@ -91,6 +93,8 @@ pub(crate) struct Shared {
     pub viewport: RefCell<Option<IDirectManipulationViewport>>,
     /// Fingers landed and went to the viewport, which is to be sampled from now.
     pub touched: Cell<bool>,
+    /// The files dropped last, as `text/uri-list`, until the core takes them.
+    pub dropped: RefCell<Vec<u8>>,
 }
 
 impl Shared {
@@ -116,6 +120,7 @@ impl Shared {
             high_surrogate: Cell::new(None),
             viewport: RefCell::new(None),
             touched: Cell::new(false),
+            dropped: RefCell::new(Vec::new()),
         }
     }
 
@@ -307,6 +312,28 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
     }
 }
 
+/// Files were dropped, which is all that Windows tells this way: the core hears of the drag only now
+/// (see "ドラッグ＆ドロップ" in `docs/design/39-platform-windows.md`).
+fn files_dropped(shared: &Shared, drop: HDROP) {
+    let mut at = POINT::default();
+    // SAFETY: Windows hands over the drop handle with the message; it is let go of once.
+    let paths = unsafe {
+        let _ = DragQueryPoint(drop, &mut at);
+        let paths = crate::clipboard::paths_of(drop);
+        DragFinish(drop);
+        paths
+    };
+    let position = PointF::new(at.x as f32, at.y as f32);
+    shared.dropped.replace(uri_list(&paths).into_bytes());
+    shared.push(WindowEvent::DragEntered {
+        position,
+        mimes: vec!["text/uri-list".to_owned()],
+        modifiers: Default::default(),
+    });
+    let action = DragAction::Copy;
+    shared.push(WindowEvent::DragDropped { position, action });
+}
+
 /// Handles a message; `None` leaves it to `DefWindowProc`.
 fn handle(
     hwnd: HWND,
@@ -322,6 +349,10 @@ fn handle(
             if main {
                 shared.push(WindowEvent::CloseRequested);
             }
+            Some(LRESULT(0))
+        }
+        WM_DROPFILES if main => {
+            files_dropped(shared, HDROP(wparam.0 as *mut _));
             Some(LRESULT(0))
         }
         WM_ERASEBKGND => Some(LRESULT(1)),

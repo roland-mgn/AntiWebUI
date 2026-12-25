@@ -8,10 +8,10 @@ use crate::color::color_scheme;
 use crate::motion::{fast_effects, fast_spatial};
 use crate::typography::TextStyle;
 use anti_webui::prelude::*;
+use anti_webui::time::Instant;
 use std::cell::Cell;
 use std::ops::RangeInclusive;
 use std::rc::Rc;
-use std::time::Instant;
 
 const LENGTH: f32 = 240.0;
 const HANDLE: f32 = 4.0;

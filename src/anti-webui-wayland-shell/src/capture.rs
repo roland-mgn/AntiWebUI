@@ -253,17 +253,24 @@ fn start(target: CaptureTarget, mut job: Arc<Job>) -> Result<Arc<Job>, Arc<Job>>
     if g.shm.is_none() {
         return Err(job);
     }
+    // A window that closed, or an output that went, leaves a dead object, and a request made
+    // with one gives an inert object. Neither may be the argument of a request: wayland-backend
+    // panics then, with its lock held, and every later request of the connection panics too.
     let ext = |make: &dyn Fn() -> Option<source::ExtImageCaptureSourceV1>| {
-        g.ext.as_ref().and_then(|_| make()).map(Way::Ext)
+        g.ext
+            .as_ref()
+            .and_then(|_| make())
+            .filter(|source| source.is_alive())
+            .map(Way::Ext)
     };
     let by_ext = || match &target {
         CaptureTarget::Toplevel(t) => ext(&|| {
             let (m, h) = (g.toplevel_sources.as_ref()?, t.ext_handle()?);
-            Some(m.create_source(h, &link.qh, ()))
+            h.is_alive().then(|| m.create_source(h, &link.qh, ()))
         }),
         CaptureTarget::Output(o) => ext(&|| {
             let (m, out) = (g.output_sources.as_ref()?, output_object(&o.name)?);
-            Some(m.create_source(&out, &link.qh, ()))
+            out.is_alive().then(|| m.create_source(&out, &link.qh, ()))
         }),
         CaptureTarget::HyprlandAddress(_) => None,
     };
@@ -271,7 +278,7 @@ fn start(target: CaptureTarget, mut job: Arc<Job>) -> Result<Arc<Job>, Arc<Job>>
         g.hyprland.as_ref()?;
         match &target {
             CaptureTarget::Toplevel(t) => {
-                let h = t.wlr_handle()?;
+                let h = t.wlr_handle().filter(|h| h.is_alive())?;
                 (g.hyprland.as_ref()?.version() >= 2).then(|| Way::HyprlandWlr(h.clone()))
             }
             CaptureTarget::HyprlandAddress(a) => Some(Way::HyprlandAddress(*a as u32)),
@@ -400,11 +407,13 @@ impl ShmBuffer {
             (),
         );
         pool.destroy();
-        Some(Self {
+        let made = Self {
             buffer,
             map,
             layout,
-        })
+        };
+        // An inert buffer may not be the argument of `attach_buffer` or `copy` (see `start`).
+        made.buffer.is_alive().then_some(made)
     }
 
     fn bytes(&self) -> &[u8] {
@@ -527,7 +536,11 @@ impl Worker {
                     self.begin(&job);
                 }
             }
-            Msg::BufferInfo(job) => copy_hyprland(&job),
+            Msg::BufferInfo(job) => {
+                if !copy_hyprland(&job) {
+                    self.failed(&job, Failure::Stopped);
+                }
+            }
             Msg::Ready(job) => self.ready(&job),
             Msg::Failed(job, why) => self.failed(&job, why),
             Msg::Refresh(job) => {
@@ -593,13 +606,22 @@ impl Worker {
                 let Some(m) = globals().and_then(|g| g.hyprland.as_ref()) else {
                     return;
                 };
+                // The window may have closed since the last picture, or close right now. A frame of
+                // one that did is inert, and would never say anything.
                 let cursor = job.options.cursor as i32;
-                let frame = m.capture_toplevel_with_wlr_toplevel_handle(
-                    cursor,
-                    handle,
-                    &link.qh,
-                    job.clone(),
-                );
+                let frame = handle.is_alive().then(|| {
+                    m.capture_toplevel_with_wlr_toplevel_handle(
+                        cursor,
+                        handle,
+                        &link.qh,
+                        job.clone(),
+                    )
+                });
+                let Some(frame) = frame.filter(|f| f.is_alive()) else {
+                    drop(st);
+                    self.failed(job, Failure::Stopped);
+                    return;
+                };
                 st.frame = Some(Frame::Hyprland(frame));
             }
             Some(Way::HyprlandAddress(address)) => {
@@ -703,14 +725,17 @@ fn ensure_buffer(st: &mut JobState, layout: Layout) -> bool {
     st.buffer.is_some()
 }
 
-/// Hyprland said what the frame takes: copy into that.
-fn copy_hyprland(job: &Arc<Job>) {
+/// Hyprland said what the frame takes: copy into that. False when there is no such buffer to give.
+fn copy_hyprland(job: &Arc<Job>) -> bool {
     let mut st = lock(job);
+    if st.over {
+        return true;
+    }
     let Some(layout) = st.hyprland_layout else {
-        return;
+        return false;
     };
     if !FORMATS.contains(&layout.format) || !ensure_buffer(&mut st, layout) {
-        return;
+        return false;
     }
     let ignore_damage = !st.captured || std::mem::take(&mut st.now);
     if let (Some(Frame::Hyprland(frame)), Some(buffer)) = (&st.frame, &st.buffer) {
@@ -719,6 +744,7 @@ fn copy_hyprland(job: &Arc<Job>) {
     if let Some(link) = link() {
         link.flush();
     }
+    true
 }
 
 /// Stops for good, letting go of everything.

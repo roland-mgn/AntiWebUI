@@ -23,6 +23,7 @@ members = [
     "src/anti-webui-wayland-shell",
     "src/anti-webui-windows",
     "src/anti-webui-macos",
+    "src/anti-webui-web",
 ]
 
 [workspace.package]
@@ -51,12 +52,13 @@ anti-webui-wayland = { path = "src/anti-webui-wayland", version = "0.1.0" }
 anti-webui-x11 = { path = "src/anti-webui-x11", version = "0.1.0" }
 anti-webui-macos = { path = "src/anti-webui-macos", version = "0.1.0" }
 anti-webui-windows = { path = "src/anti-webui-windows", version = "0.1.0" }
+anti-webui-web = { path = "src/anti-webui-web", version = "0.1.0" }
 anti-webui-wayland-shell = { path = "src/anti-webui-wayland-shell", version = "0.1.0" }
 anti-webui-symbols-outlined = { path = "src/anti-webui-symbols-outlined", version = "0.1.0" }
 
 wgpu = "30"
 naga = { version = "30", features = ["wgsl-in"] }
-parley = { version = "0.12", features = ["complex-scripts"] }
+parley = "0.12"
 swash = "0.2.10"
 icu_properties = "2"
 wayland-client = "0.31.15"
@@ -114,3 +116,13 @@ wgpu-core-deps-windows-linux-android = { git = "https://github.com/bea4dev/wgpu"
 wgpu-hal = { git = "https://github.com/bea4dev/wgpu", branch = "adapter-filter" }
 wgpu-naga-bridge = { git = "https://github.com/bea4dev/wgpu", branch = "adapter-filter" }
 wgpu-types = { git = "https://github.com/bea4dev/wgpu", branch = "adapter-filter" }
+
+# fontique keeping what font queries found from one query to the next, instead of finding the same
+# fonts again for every piece of text: about 40 % of the UI thread when a grid scrolls fast (see
+# "速い慣性で何に時間を使っているか" in anti-web-grid's `docs/design/02-ui.md`). Branch `query-reuse`
+# of the fork, made from v0.12.0; Cargo.lock pins the commit. All four crates of the repository,
+# or `parlance` comes twice and its types don't match.
+parley = { git = "https://github.com/bea4dev/parley", branch = "query-reuse" }
+fontique = { git = "https://github.com/bea4dev/parley", branch = "query-reuse" }
+parlance = { git = "https://github.com/bea4dev/parley", branch = "query-reuse" }
+parley_engine = { git = "https://github.com/bea4dev/parley", branch = "query-reuse" }

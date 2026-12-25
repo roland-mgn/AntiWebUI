@@ -2,9 +2,13 @@
 //! `docs/design/22-images.md`.
 
 mod decode;
+#[cfg(target_arch = "wasm32")]
+#[doc(hidden)]
+pub mod web;
 mod worker;
 
 use crate::settings::with_settings;
+use crate::time::{Duration, Instant};
 use crate::tree::{Document, NodeId, NodeKind};
 use anti_webui_style::ImageSource;
 use decode::planned_size;
@@ -12,7 +16,6 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
 use worker::{Done, Job, Outcome, Reply, Task, submit};
 
 /// How much to hand to the GPU in a frame: more waits for the next one, so that many pictures

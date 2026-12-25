@@ -37,14 +37,12 @@ static SHARED: OnceLock<Shared> = OnceLock::new();
 
 /// The power profiles. It starts following them the first time.
 pub fn power_profiles() -> PowerProfiles {
-    PowerProfiles(dbus::init_then_follow(&SHARED, follow, || {
-        Shared {
-            available: shared_signal(false),
-            active: shared_signal(String::new()),
-            profiles: shared_signal(Vec::new()),
-            degraded: shared_signal(None),
-            at: Mutex::new(None),
-        }
+    PowerProfiles(dbus::init_then_follow(&SHARED, follow, || Shared {
+        available: shared_signal(false),
+        active: shared_signal(String::new()),
+        profiles: shared_signal(Vec::new()),
+        degraded: shared_signal(None),
+        at: Mutex::new(None),
     }))
 }
 

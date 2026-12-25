@@ -3,9 +3,9 @@
 use crate::color::color_scheme;
 use crate::motion::default_effects;
 use anti_webui::prelude::*;
+use anti_webui::time::Instant;
 use std::cell::Cell;
 use std::rc::Rc;
-use std::time::Instant;
 
 pub(super) const STROKE: f32 = 4.0;
 pub(super) const AMPLITUDE: f32 = 3.0;

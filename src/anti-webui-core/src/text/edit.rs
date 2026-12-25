@@ -6,9 +6,9 @@ use crate::geometry::{PointI, RectI, SizeI};
 use crate::platform::{ImePurpose, ImeState};
 use crate::reactive::Signal;
 use crate::text::selection::Granularity;
+use crate::time::Instant;
 use anti_webui_style::TextAlign;
 use std::rc::Rc;
-use std::time::Instant;
 use unicode_segmentation::UnicodeSegmentation;
 
 /// A handler that receives the current text.
@@ -609,6 +609,11 @@ impl EditData {
     }
 
     /// Hit-tests a point relative to the text origin; returns a model offset.
+    pub(crate) fn waits_for_fonts(&self) -> bool {
+        let layouts = [&self.layout, &self.placeholder_layout, &self.metrics_layout];
+        layouts.iter().any(|l| l.waits_for_fonts())
+    }
+
     pub fn hit(&self, x: f32, y: f32) -> (usize, Affinity) {
         let (i, aff) = self.layout.hit(x, y);
         (self.to_model(i).min(self.text.len()), aff)
@@ -623,7 +628,12 @@ impl EditData {
             } else {
                 self.layout.hard_line_at(x, y)
             };
-            (self.to_model(a), self.to_model(b))
+            let unit = (self.to_model(a), self.to_model(b));
+            if granularity == Granularity::Word {
+                super::words::whole_word(&self.text, unit)
+            } else {
+                unit
+            }
         } else {
             (0, self.text.len())
         }

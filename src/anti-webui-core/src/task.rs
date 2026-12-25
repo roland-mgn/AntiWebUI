@@ -114,11 +114,12 @@ impl<T: 'static> Task<T> {
     }
 }
 
-/// Runs `f` on a thread of its own; the task ends with what it returns.
+/// Runs `f` on a thread of its own; the task ends with what it returns. In a browser, which has no
+/// threads for us, it runs between frames instead: what takes long there holds up the UI.
 pub fn task<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Task<T> {
     let (task, done) = Task::pending();
     let work = done.0.work();
-    std::thread::spawn(move || {
+    crate::background::spawn("anti-webui task", move || {
         let value = f();
         done.complete(value);
         drop(work);

@@ -43,12 +43,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cc7bb162ec39d46ab1ca8c77bf72e890535becd1751bb45f64c597edb4c8c6b3"
 
 [[package]]
+name = "alloc-no-stdlib"
+version = "3.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c2fb6cfd47bf496ff64095c20eaba0c201404ee38714d4142fcfa1dc334fcc7a"
+
+[[package]]
 name = "alloc-stdlib"
 version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0e76a019e91224d279006ff972f1e984179a6e9feb050adba6ce8274aef23195"
 dependencies = [
- "alloc-no-stdlib",
+ "alloc-no-stdlib 2.0.4",
 ]
 
 [[package]]
@@ -84,6 +90,7 @@ dependencies = [
  "anti-webui-pdf",
  "anti-webui-video",
  "anti-webui-wayland",
+ "anti-webui-web",
  "anti-webui-wgpu",
  "anti-webui-windows",
  "anti-webui-x11",
@@ -141,6 +148,7 @@ dependencies = [
  "slotmap",
  "svgtypes",
  "unicode-segmentation",
+ "web-time",
 ]
 
 [[package]]
@@ -299,7 +307,21 @@ dependencies = [
  "wayland-protocols",
  "wayland-protocols-wlr",
  "wayland-scanner",
+ "wayland-server",
  "zbus",
+]
+
+[[package]]
+name = "anti-webui-web"
+version = "0.1.0"
+dependencies = [
+ "anti-webui-core",
+ "js-sys",
+ "log",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wuff",
 ]
 
 [[package]]
@@ -321,6 +343,8 @@ dependencies = [
  "pollster",
  "raw-window-handle",
  "swash",
+ "wasm-bindgen-futures",
+ "web-sys",
  "wgpu",
  "windows",
 ]
@@ -337,6 +361,7 @@ name = "anti-webui-windows"
 version = "0.1.0"
 dependencies = [
  "anti-webui-core",
+ "image",
  "raw-window-handle",
  "windows",
  "windows-core",
@@ -619,9 +644,9 @@ version = "8.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5cc91aac060a7a1e25823bdccbfb6af1875b88f17c6daac97894eed8207166b3"
 dependencies = [
- "alloc-no-stdlib",
+ "alloc-no-stdlib 2.0.4",
  "alloc-stdlib",
- "brotli-decompressor",
+ "brotli-decompressor 5.0.3",
 ]
 
 [[package]]
@@ -630,8 +655,17 @@ version = "5.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a32acac15fe1967bc3986b2a6347dffc965602354ea6f450ad07e8bfd253583"
 dependencies = [
- "alloc-no-stdlib",
+ "alloc-no-stdlib 2.0.4",
  "alloc-stdlib",
+]
+
+[[package]]
+name = "brotli-decompressor"
+version = "6.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "968e28b51837a735d00f25c8d10cca6ab376cec4813a65bb8eab1bbce97502c2"
+dependencies = [
+ "alloc-no-stdlib 3.0.0",
 ]
 
 [[package]]
@@ -671,6 +705,12 @@ name = "byteorder-lite"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f1fe948ff07f4bd06c30984e69f5b4899c516a3ef74f34df92a2df2ab535495"
+
+[[package]]
+name = "bytes"
+version = "1.12.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
 name = "cc"
@@ -1116,8 +1156,7 @@ dependencies = [
 [[package]]
 name = "fontique"
 version = "0.12.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bbf1df16263783918b7da396077521f92b729ef7c429444dfcf03581f1448b77"
+source = "git+https://github.com/bea4dev/parley?branch=query-reuse#635673990cc5edf7620e4895d34d45546d559279"
 dependencies = [
  "hashbrown 0.17.1",
  "linebender_resource_handle",
@@ -2358,14 +2397,12 @@ dependencies = [
 [[package]]
 name = "parlance"
 version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "73072a9470554c8e794778acece2312661218aaabb635600957d952cf01c716e"
+source = "git+https://github.com/bea4dev/parley?branch=query-reuse#635673990cc5edf7620e4895d34d45546d559279"
 
 [[package]]
 name = "parley"
 version = "0.12.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "61bd0c0c1737f0b3d3726dc06b225083af213b61913e4fbae1670613a106c6ce"
+source = "git+https://github.com/bea4dev/parley?branch=query-reuse#635673990cc5edf7620e4895d34d45546d559279"
 dependencies = [
  "fontique",
  "hashbrown 0.17.1",
@@ -2378,8 +2415,7 @@ dependencies = [
 [[package]]
 name = "parley_data"
 version = "0.12.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c43b63f808f6cc8f4a3b07de0d62a977bddd2e0bb5c232bd9e93ba8ef92e5e4b"
+source = "git+https://github.com/bea4dev/parley?branch=query-reuse#635673990cc5edf7620e4895d34d45546d559279"
 dependencies = [
  "icu_collections",
  "icu_properties",
@@ -2388,14 +2424,12 @@ dependencies = [
 [[package]]
 name = "parley_emoji"
 version = "0.12.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9c4482d912d7671a7cd2089794f90ef3bb5f5f8c738230fb0fcd50fa020f0ed3"
+source = "git+https://github.com/bea4dev/parley?branch=query-reuse#635673990cc5edf7620e4895d34d45546d559279"
 
 [[package]]
 name = "parley_engine"
 version = "0.12.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b74c0d373e462e504ad4436710a39f099e18e848e1ee711f70cd2dcd5a69b290"
+source = "git+https://github.com/bea4dev/parley?branch=query-reuse#635673990cc5edf7620e4895d34d45546d559279"
 dependencies = [
  "fontique",
  "harfrust",
@@ -4079,6 +4113,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "web-time"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5a6580f308b1fad9207618087a65c04e7a10bc77e02c8e84e9b00dd4b12fa0bb"
+dependencies = [
+ "js-sys",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "web_atoms"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4152,6 +4196,7 @@ dependencies = [
  "thiserror 2.0.21",
  "wgpu-core-deps-apple",
  "wgpu-core-deps-emscripten",
+ "wgpu-core-deps-wasm",
  "wgpu-core-deps-windows-linux-android",
  "wgpu-hal",
  "wgpu-naga-bridge",
@@ -4168,6 +4213,14 @@ dependencies = [
 
 [[package]]
 name = "wgpu-core-deps-emscripten"
+version = "30.0.1"
+source = "git+https://github.com/bea4dev/wgpu?branch=adapter-filter#ff143aeeb126dce521b87f47547565c4b6a6da1e"
+dependencies = [
+ "wgpu-hal",
+]
+
+[[package]]
+name = "wgpu-core-deps-wasm"
 version = "30.0.1"
 source = "git+https://github.com/bea4dev/wgpu?branch=adapter-filter#ff143aeeb126dce521b87f47547565c4b6a6da1e"
 dependencies = [
@@ -4403,6 +4456,16 @@ name = "writeable"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
+
+[[package]]
+name = "wuff"
+version = "0.2.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f6a992b57b3d1ee972b2e3fd9225e44793104d49818836dd812d5459187712dd"
+dependencies = [
+ "brotli-decompressor 6.4.2",
+ "bytes",
+]
 
 [[package]]
 name = "x11rb"

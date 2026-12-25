@@ -390,10 +390,11 @@ fn a_portable_canvas_is_drawn_by_whatever_draws_the_scene_on_any_thread() {
     };
     let fill = signal(rgb(0x2060c0));
     let mut ui = Ui::new(move || {
-        div()
-            .bg(Color::WHITE)
-            .h(pct(100.0))
-            .child(portable_canvas::<PortableFill>(move || fill.get()).w(50.0).h(40.0))
+        div().bg(Color::WHITE).h(pct(100.0)).child(
+            portable_canvas::<PortableFill>(move || fill.get())
+                .w(50.0)
+                .h(40.0),
+        )
     });
     ui.handle_event(WindowEvent::Resized {
         size: SizeI::new(100, 100),

@@ -17,6 +17,8 @@ mod present;
 mod runner;
 #[cfg(any(target_os = "linux", target_os = "macos", windows))]
 mod vsync;
+#[cfg(target_arch = "wasm32")]
+mod web;
 
 use anti_webui_core::settings::{Settings, update_settings};
 use anti_webui_core::view::IntoView;
@@ -38,6 +40,9 @@ pub struct App {
     fullscreen: bool,
     decorations: DecorationMode,
     settings: Vec<SettingsChange>,
+    /// The addresses of style sheets with fonts.
+    #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+    web_fonts: Vec<String>,
 }
 
 impl Default for App {
@@ -56,6 +61,7 @@ impl App {
             fullscreen: false,
             decorations: DecorationMode::Auto,
             settings: Vec::new(),
+            web_fonts: Vec::new(),
         }
     }
 
@@ -105,6 +111,19 @@ impl App {
         self
     }
 
+    /// Where the fonts are when this runs in a browser, which keeps those of the system to itself:
+    /// the address of a style sheet with `@font-face` rules, like those of Google Fonts and
+    /// Fontsource, relative to the page. Only the files that the text shown needs are fetched, by
+    /// their `unicode-range`. Does nothing on other platforms. Can be given more than once.
+    ///
+    /// Text without a font of its own takes the first family that has the character, monospaced text
+    /// the first with "mono" in its name, and emoji the first with "emoji" in its. See "フォント" in
+    /// `docs/design/42-platform-web.md`.
+    pub fn web_fonts(mut self, css: impl Into<String>) -> Self {
+        self.web_fonts.push(css.into());
+        self
+    }
+
     fn apply_settings(&mut self) {
         for f in self.settings.drain(..) {
             update_settings(f);
@@ -129,6 +148,8 @@ impl App {
     }
 
     /// Opens the window and runs until it is closed.
+    ///
+    /// In a browser it returns at once, as the page goes on by itself.
     pub fn run<V: IntoView>(
         mut self,
         root: impl FnOnce() -> V,
@@ -136,12 +157,23 @@ impl App {
         // The GPU is made while the first window is (Windows; see `Gpu::start_early`).
         #[cfg(windows)]
         anti_webui_wgpu::Gpu::start_early();
+        #[cfg(target_arch = "wasm32")]
+        anti_webui_web::start();
         self.apply_settings();
         #[cfg(any(target_os = "linux", target_os = "macos", windows))]
         {
             runner::run(self, root)
         }
-        #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+        #[cfg(target_arch = "wasm32")]
+        {
+            web::run(self, root)
+        }
+        #[cfg(not(any(
+            target_os = "linux",
+            target_os = "macos",
+            windows,
+            target_arch = "wasm32"
+        )))]
         {
             let _ = root;
             Err("no platform backend is available for this OS yet".into())

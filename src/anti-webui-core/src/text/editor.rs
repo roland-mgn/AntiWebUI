@@ -12,12 +12,12 @@ use crate::event::ImeUpdate;
 use crate::geometry::{PointF, RectI};
 use crate::platform::{ImePurpose, ImeState};
 use crate::reactive::{Owner, Signal, batch, create_child_owner, untrack};
+use crate::time::Instant;
 use crate::tree::{Document, Node, NodeId, NodeKind, TextData, with_doc};
 use crate::view::{IntoView, View, create_node};
 use anti_webui_style::{Length, Style, Styled, TextAlign};
 use std::ops::Range;
 use std::rc::Rc;
-use std::time::Instant;
 use unicode_segmentation::UnicodeSegmentation;
 
 /// A node that shows part of the text, or some lines of it: a picture, a check box, a table.

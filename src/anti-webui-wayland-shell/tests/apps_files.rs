@@ -4,8 +4,10 @@
 #![cfg(target_os = "linux")]
 #![cfg(feature = "apps")]
 
-use anti_webui_wayland_shell::{apps, icon_path};
+use anti_webui_core::task::Task;
+use anti_webui_wayland_shell::{ServiceError, apps, icon_path};
 use std::cell::RefCell;
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -17,6 +19,14 @@ fn until(what: &str, mut done: impl FnMut() -> bool) {
         anti_webui_core::channel::pump();
         std::thread::sleep(Duration::from_millis(10));
     }
+}
+
+fn result(task: Task<Result<(), ServiceError>>) -> Result<(), ServiceError> {
+    let done = Rc::new(RefCell::new(None));
+    let d = done.clone();
+    task.then(move |r| *d.borrow_mut() = Some(r));
+    until("the launch", || done.borrow().is_some());
+    done.take().unwrap()
 }
 
 fn write(path: &Path, text: &str) {
@@ -168,11 +178,7 @@ fn applications_are_read_searched_followed_and_launched() {
     });
 
     // Launching runs the command, with the field codes filled.
-    let done = Rc::new(RefCell::new(None));
-    let d = done.clone();
-    alpha.launch().then(move |r| *d.borrow_mut() = Some(r));
-    until("the launch", || done.borrow().is_some());
-    assert_eq!(*done.borrow(), Some(Ok(())));
+    assert_eq!(result(alpha.launch()), Ok(()));
     until("what it wrote", || {
         std::fs::read_to_string(&launched).is_ok_and(|t| !t.is_empty())
     });
@@ -180,6 +186,56 @@ fn applications_are_read_searched_followed_and_launched() {
         std::fs::read_to_string(&launched).unwrap().trim(),
         "アルファ エディタ"
     );
+
+    // Through another program: `env`, which also shows that it came first. Its arguments, its
+    // directory and those of its action are as without it.
+    let script = root.join("say.sh");
+    write(
+        &script,
+        "out=$1; shift; echo \"$PLACE|$PWD|$*\" > \"$out.new\"; mv \"$out.new\" \"$out\"\n",
+    );
+    // A terminal that says it was run, and where, then runs what is after its `-e`.
+    let terminal = root.join("terminal");
+    write(
+        &terminal,
+        "#!/bin/sh\nshift\nPLACE=\"terminal in $PLACE\" exec \"$@\"\n",
+    );
+    std::fs::set_permissions(&terminal, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let say = |to: &str| format!("sh {} {}", script.display(), root.join(to).display());
+    write(
+        &apps_dir.join("placed.desktop"),
+        &format!(
+            "[Desktop Entry]\nType=Application\nName=Placed\nPath=/usr\nExec={} \"a b\" ${{x}} %U\nActions=new;\n\n[Desktop Action new]\nName=New\nExec={} new\n",
+            say("placed"),
+            say("action"),
+        ),
+    );
+    write(
+        &apps_dir.join("shown.desktop"),
+        &format!(
+            "[Desktop Entry]\nType=Application\nName=Shown\nPath=/usr\nTerminal=true\nExec={} t\n",
+            say("shown"),
+        ),
+    );
+    until("the applications to place", || {
+        a.get("placed.desktop").is_some() && a.get("shown.desktop").is_some()
+    });
+    // SAFETY: as above; the applications were read, and nothing is being launched.
+    unsafe { std::env::set_var("TERMINAL", &terminal) };
+    let placed = a.get("placed.desktop").unwrap();
+    let shown = a.get("shown.desktop").unwrap();
+    let env = ["env", "PLACE=own"];
+    for (task, file, said) in [
+        (placed.launch_in(env), "placed", "own|/usr|a b ${x}"),
+        (placed.actions[0].launch_in(env), "action", "own|/usr|new"),
+        (shown.launch_in(env), "shown", "terminal in own|/usr|t"),
+    ] {
+        assert_eq!(result(task), Ok(()));
+        let file = root.join(file);
+        until("what it said", || file.exists());
+        assert_eq!(std::fs::read_to_string(&file).unwrap().trim(), said);
+    }
+    assert!(result(placed.launch_in(["no-program-like-this"])).is_err());
 
     let _ = std::fs::remove_dir_all(&root);
 }

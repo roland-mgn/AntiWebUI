@@ -2,7 +2,7 @@
 //! the application (see `docs/design/08-scrolling-and-settings.md`).
 
 use crate::settings::KineticSettings;
-use std::time::Instant;
+use crate::time::Instant;
 
 /// How many recent events the speed is computed from.
 const SAMPLES: usize = 3;

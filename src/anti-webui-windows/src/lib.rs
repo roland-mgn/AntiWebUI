@@ -191,6 +191,12 @@ impl Ctx<'_> {
         self.state.request_paste(kind);
     }
 
+    /// Asks for the files on the clipboard, or else its text, or else its picture, which come as
+    /// [`WindowEvent::PasteFiles`] or [`WindowEvent::Paste`].
+    pub fn request_paste_files(&mut self) {
+        self.state.request_paste_files();
+    }
+
     /// Something another thread can call to wake up the event loop, which then calls
     /// [`WinHandler::woken`].
     pub fn waker(&self) -> Option<impl Fn() + Send + Sync + use<>> {
@@ -358,9 +364,14 @@ impl Ctx<'_> {
 
     pub fn accept_drag(&mut self, _wanted: Option<(String, DragAction)>) {}
 
-    pub fn receive_drop(&mut self, _mime: String) {}
+    /// Hands over what was dropped, which comes as [`WindowEvent::DropData`].
+    pub fn receive_drop(&mut self, mime: String) {
+        self.state.receive_drop(mime);
+    }
 
-    pub fn finish_drop(&mut self) {}
+    pub fn finish_drop(&mut self) {
+        self.state.shared.dropped.take();
+    }
 
     /// Our own buffers aren't presented yet: frames go through a GPU surface.
     pub fn present_buffer(

@@ -22,12 +22,7 @@ pub(crate) fn start() {
         .name("anti-webui gpu".into())
         .spawn(|| {
             let display = RawDisplayHandle::Windows(WindowsDisplayHandle::new());
-            let desc = instance_desc(
-                display,
-                wgpu::Backends::DX12,
-                false,
-                adapters::preferred(),
-            );
+            let desc = instance_desc(display, wgpu::Backends::DX12, false, adapters::preferred());
             let instance = wgpu::Instance::new(desc);
             let adapter =
                 pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {

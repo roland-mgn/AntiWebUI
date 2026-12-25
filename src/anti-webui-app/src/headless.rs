@@ -3,10 +3,10 @@
 use anti_webui_core::Ui;
 use anti_webui_core::event::WindowEvent;
 use anti_webui_core::geometry::{Scale, SizeI};
+use anti_webui_core::time::Instant;
 use anti_webui_core::view::IntoView;
 use anti_webui_wgpu::{Gpu, Renderer};
 use std::path::Path;
-use std::time::Instant;
 
 /// Renders `view` at the given physical size and scale and returns RGBA8 pixels.
 pub fn render_rgba<V: IntoView>(

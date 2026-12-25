@@ -61,6 +61,7 @@
 
 - `anti-webui-ffi`（C ABI）、C++ / C# バインディング
 - Windows バックエンド：2026-11-08 に作った（Win32、DPI はモニターごと、DirectComposition の上の DX12、垂直同期のスレッド、IMM32 の IME、ポップアップ、複数ウィンドウ。[39](39-platform-windows.md)）。自前のスワップチェーンと `Present1` の dirty rects によるダメージトラッキング、OLE の DnD、TSF は今後
+- ブラウザ（WebAssembly）：2026-12-24 に作った（WebGPU と WebGL 2、1 枚の canvas への部分描画、分割フォント、IME、クリップボード、ポップアップ。[42](42-platform-web.md)）。手での確認待ち。画像の貼り付け、OS とのファイルの DnD、読み上げ、`video` と `code` は今後
 - X11 バックエンド：2026-11-07 に作った（DRI3 と Present でダメージトラッキング。[35](35-platform-x11.md)）
 - macOS バックエンド：2026-11-07 に作った（AppKit、`IOSurface` での部分描画と `CADisplayLink`、IME、ポップアップ、OS との DnD、`spawn_window` の別スレッド。[38](38-platform-macos.md)）
 

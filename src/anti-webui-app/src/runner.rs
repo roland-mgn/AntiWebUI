@@ -14,6 +14,7 @@ use anti_webui_core::event::WindowEvent;
 use anti_webui_core::geometry::SizeI;
 use anti_webui_core::layer::{LayerChange, LayerSpec};
 use anti_webui_core::platform::{PlatformRequest, PopupId, SurfaceId};
+use anti_webui_core::time::Instant;
 use anti_webui_core::video::VideoTiming;
 use anti_webui_core::view::IntoView;
 use anti_webui_core::window::{
@@ -21,7 +22,6 @@ use anti_webui_core::window::{
 };
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
-use std::time::Instant;
 
 type BoxError = Box<dyn std::error::Error>;
 
@@ -131,6 +131,7 @@ impl Runner {
                 PlatformRequest::SetIme(state) => ctx.set_ime(state),
                 PlatformRequest::SetClipboard { kind, text } => ctx.set_clipboard(kind, text),
                 PlatformRequest::Paste(kind) => ctx.request_paste(kind),
+                PlatformRequest::PasteFiles => ctx.request_paste_files(),
                 PlatformRequest::SetTitle(t) => ctx.set_title(&t),
                 PlatformRequest::SetFullscreen(on) => ctx.set_fullscreen(on),
                 PlatformRequest::Close => ctx.exit(),

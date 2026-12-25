@@ -132,6 +132,9 @@ pub enum PlatformRequest {
     },
     /// Ask for the clipboard contents; answered with `WindowEvent::Paste`.
     Paste(ClipboardKind),
+    /// Ask for the files on the clipboard, or else its text, or else the picture on it; answered
+    /// with `WindowEvent::PasteFiles` or `WindowEvent::Paste`.
+    PasteFiles,
     SetTitle(String),
     /// Puts the window on all of the screen or takes it off. `WindowEvent::Fullscreen` says when it
     /// has happened, if it does.

@@ -2,6 +2,7 @@
 //! a [`VideoBackend`], which `anti-webui-video` is one of. See `docs/design/24-video.md`.
 
 use crate::reactive::{Signal, signal};
+use crate::time::{Duration, Instant};
 use crate::tree::{Document, NodeId, with_doc};
 use std::any::Any;
 use std::cell::RefCell;
@@ -9,7 +10,6 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
 /// Why a video can't be shown.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -562,7 +562,11 @@ pub fn show_frame(doc: &mut Document, id: NodeId, frame: Option<Arc<VideoFrame>>
     }
     let natural = frame.as_ref().map(|f| {
         let (w, h) = (f.size.0 as f32, f.size.1 as f32);
-        if f.rotation % 180 == 0 { (w, h) } else { (h, w) }
+        if f.rotation % 180 == 0 {
+            (w, h)
+        } else {
+            (h, w)
+        }
     });
     let resized = natural.is_some() && data.natural != natural;
     if resized {

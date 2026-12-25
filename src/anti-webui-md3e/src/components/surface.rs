@@ -4,9 +4,9 @@
 use crate::color::{ColorScheme, color_scheme};
 use crate::motion::default_effects;
 use anti_webui::prelude::*;
+use anti_webui::time::{Duration, Instant};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::time::{Duration, Instant};
 
 /// The shadows of a height between levels 0 and 5: offset and blur of the key shadow, then offset,
 /// blur and spread of the ambient one.

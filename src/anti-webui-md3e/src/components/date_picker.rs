@@ -10,9 +10,9 @@ use crate::icons;
 use crate::motion::{default_effects, default_spatial, fast_spatial};
 use crate::typography::TextStyle;
 use anti_webui::prelude::*;
+use anti_webui::time::{Duration, SystemTime, UNIX_EPOCH};
 use std::cell::Cell;
 use std::rc::Rc;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const CELL: f32 = 48.0;
 const DAY: f32 = 40.0;

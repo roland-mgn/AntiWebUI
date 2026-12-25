@@ -38,14 +38,23 @@ fn an_offscreen_node_is_laid_out_and_painted_only_on_its_own() {
     let blue = rgb(0x0000ff);
     let mut ui = mount(move || {
         // A box of no size that hides what overflows it, which would hide the panel too.
-        div().w(10.0).h(10.0).overflow_clip().bg(Color::WHITE).child(
-            div()
-                .node_ref(panel)
-                .w(120.0)
-                .h(60.0)
-                .bg(red)
-                .child(div().node_ref(inner).w(30.0).h(30.0).bg(blue).absolute().top(10.0).left(20.0)),
-        )
+        div()
+            .w(10.0)
+            .h(10.0)
+            .overflow_clip()
+            .bg(Color::WHITE)
+            .child(
+                div().node_ref(panel).w(120.0).h(60.0).bg(red).child(
+                    div()
+                        .node_ref(inner)
+                        .w(30.0)
+                        .h(30.0)
+                        .bg(blue)
+                        .absolute()
+                        .top(10.0)
+                        .left(20.0),
+                ),
+            )
     });
     with_doc(|d| d.set_offscreen(panel.get().unwrap(), true));
     ui.update();
@@ -53,7 +62,10 @@ fn an_offscreen_node_is_laid_out_and_painted_only_on_its_own() {
     // Not in the document's picture, nor what is in it (even what is stacked).
     let mut shown = Vec::new();
     quads(&ui.paint(Instant::now()), &mut shown);
-    assert!(shown.iter().all(|(c, _)| *c != red && *c != blue), "{shown:?}");
+    assert!(
+        shown.iter().all(|(c, _)| *c != red && *c != blue),
+        "{shown:?}"
+    );
 
     // Laid out where it is, as big as it says.
     let (scene, rect) = with_doc(|d| paint_node(d, panel.get().unwrap(), Instant::now())).unwrap();
@@ -63,7 +75,10 @@ fn an_offscreen_node_is_laid_out_and_painted_only_on_its_own() {
     let colors: Vec<Color> = painted.iter().map(|(c, _)| *c).collect();
     assert_eq!(colors, [red, blue]);
     // Clipped by nothing around it.
-    assert!(painted.iter().all(|(_, clip)| clip.rect.width > 1000), "{painted:?}");
+    assert!(
+        painted.iter().all(|(_, clip)| clip.rect.width > 1000),
+        "{painted:?}"
+    );
     let r = with_doc(|d| d.get(inner.get().unwrap()).unwrap().abs);
     assert_eq!((r.x - rect.x, r.y - rect.y), (20, 10));
 

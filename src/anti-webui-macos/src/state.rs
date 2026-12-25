@@ -268,6 +268,12 @@ impl State {
         }
     }
 
+    /// The files on the clipboard, or else its text, or else its picture.
+    pub fn request_paste_files(&mut self) {
+        let event = crate::dnd::pasted(&NSPasteboard::generalPasteboard());
+        self.shared.push(event);
+    }
+
     pub fn set_title(&mut self, title: &str) {
         self.window.setTitle(&NSString::from_str(title));
     }

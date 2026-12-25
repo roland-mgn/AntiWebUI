@@ -4,11 +4,11 @@
 //! colored. See "色分けの流れ" in `docs/design/31-code-editor.md`.
 
 use crate::language::Language;
+use anti_webui_core::time::{Duration, Instant};
 use std::collections::HashMap;
 use std::ops::{ControlFlow, Range};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::{Duration, Instant};
 use tree_sitter::{
     InputEdit, Node, ParseOptions, ParseState, Parser, Point, Query, QueryCursor,
     StreamingIterator, Tree,

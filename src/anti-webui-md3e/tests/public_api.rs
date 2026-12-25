@@ -1,11 +1,13 @@
 //! This crate is what a crate of components made outside AntiWebUI would be, so it may only use
-//! what programs get: the prelude, the standard widgets and the check for shaders in tests. See
-//! `docs/design/33-customization.md`.
+//! what programs get: the prelude, the standard widgets, the time and the check for shaders in tests.
+//! See `docs/design/33-customization.md`.
 
 use std::path::Path;
 
-const ALLOWED: [&str; 3] = [
+const ALLOWED: [&str; 4] = [
     "anti_webui::prelude",
+    // `std::time`, which also works in a browser.
+    "anti_webui::time",
     "anti_webui::widgets",
     "anti_webui::wgpu::check_shader",
 ];

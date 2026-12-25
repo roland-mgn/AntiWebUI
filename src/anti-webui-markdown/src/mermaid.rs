@@ -52,7 +52,7 @@ fn worker() -> &'static std::sync::Mutex<Sender<Job>> {
 
 /// Makes the SVG of a diagram. Public for measuring, through `mermaid_svg`.
 pub(crate) fn render(source: &str) -> Made {
-    let started = std::time::Instant::now();
+    let started = anti_webui_core::time::Instant::now();
     let made = backend::render(source).map(|svg| Arc::from(svg.as_str()));
     log::debug!(
         "made a diagram in {:.1} ms",

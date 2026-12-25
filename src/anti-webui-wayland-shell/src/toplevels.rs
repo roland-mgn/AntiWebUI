@@ -41,6 +41,8 @@ pub struct Toplevel {
     target: Target,
     /// The same window in `ext_foreign_toplevel_list`, when `target` is in the other.
     ext: Option<ext_handle::ExtForeignToplevelHandleV1>,
+    /// All of it was told once. Until then it is neither shown nor paired.
+    done: bool,
 }
 
 impl Toplevel {
@@ -153,6 +155,10 @@ impl Toplevels {
 pub(crate) struct Shared {
     list: SharedSignal<Vec<Toplevel>>,
     control: bool,
+    /// An ext list bound beside a wlr manager: its windows only pair with the wlr ones. Known
+    /// from the bind, not from the first wlr window: on an empty desktop the compositor may tell
+    /// of a new window's ext handle first, which must not become a window of its own.
+    pairs: bool,
 }
 
 static SHARED: OnceLock<Option<Arc<Shared>>> = OnceLock::new();
@@ -166,6 +172,7 @@ fn shared() -> Option<&'static Shared> {
             let wlr = Arc::new(Shared {
                 list: list.clone(),
                 control: true,
+                pairs: false,
             });
             if link
                 .bind::<wlr_manager::ZwlrForeignToplevelManagerV1, _>(3, wlr.clone())
@@ -177,6 +184,7 @@ fn shared() -> Option<&'static Shared> {
                     Arc::new(Shared {
                         list: shared_signal(Vec::new()),
                         control: false,
+                        pairs: true,
                     }),
                 );
                 link.sync();
@@ -185,6 +193,7 @@ fn shared() -> Option<&'static Shared> {
             let ext = Arc::new(Shared {
                 list,
                 control: false,
+                pairs: false,
             });
             link.bind::<ext_list::ExtForeignToplevelListV1, _>(1, ext.clone())?;
             link.sync();
@@ -198,7 +207,8 @@ pub(crate) struct State {
     next: u64,
     /// Windows as they are being told of, until `done`.
     entries: Vec<Toplevel>,
-    /// There are wlr windows, and these are ext ones to pair with them.
+    /// The ext windows to pair with the wlr ones, when the ext list is only for that
+    /// (`Shared::pairs`).
     shadows: Option<Vec<Shadow>>,
 }
 
@@ -228,6 +238,7 @@ impl State {
             parent: None,
             target,
             ext: None,
+            done: false,
         });
     }
 
@@ -248,7 +259,7 @@ impl State {
             let free: Vec<&Toplevel> = self
                 .entries
                 .iter()
-                .filter(|t| t.ext.is_none() && t.app_id == s.app_id)
+                .filter(|t| t.done && t.ext.is_none() && t.app_id == s.app_id)
                 .collect();
             let Some(id) = free
                 .iter()
@@ -272,8 +283,9 @@ impl State {
     }
 
     fn publish(&self, list: &SharedSignal<Vec<Toplevel>>) {
-        if list.with_untracked(|l| *l != self.entries) {
-            list.set(self.entries.clone());
+        let done = || self.entries.iter().filter(|t| t.done);
+        if list.with_untracked(|l| !l.iter().eq(done())) {
+            list.set(done().cloned().collect());
         }
     }
 }
@@ -288,7 +300,6 @@ impl Dispatch<wlr_manager::ZwlrForeignToplevelManagerV1, Arc<Shared>> for Conn {
         _: &QueueHandle<Self>,
     ) {
         if let wlr_manager::Event::Toplevel { toplevel } = event {
-            conn.toplevels.shadows.get_or_insert_with(Vec::new);
             conn.toplevels.add(Target::Wlr(toplevel));
         }
     }
@@ -369,6 +380,9 @@ impl Dispatch<wlr_handle::ZwlrForeignToplevelHandleV1, SharedData> for Conn {
                 }
             }
             wlr_handle::Event::Done => {
+                if let Some(t) = conn.toplevels.find(&target) {
+                    t.done = true;
+                }
                 conn.toplevels.pair();
                 if let Some(list) = data.list() {
                     conn.toplevels.publish(&list);
@@ -391,20 +405,24 @@ impl Dispatch<ext_list::ExtForeignToplevelListV1, Arc<Shared>> for Conn {
         conn: &mut Self,
         _: &ext_list::ExtForeignToplevelListV1,
         event: ext_list::Event,
-        _: &Arc<Shared>,
+        shared: &Arc<Shared>,
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
         if let ext_list::Event::Toplevel { toplevel } = event {
-            match &mut conn.toplevels.shadows {
-                Some(shadows) => shadows.push(Shadow {
-                    handle: toplevel,
-                    title: String::new(),
-                    app_id: String::new(),
-                    identifier: None,
-                    done: false,
-                }),
-                None => conn.toplevels.add(Target::Ext(toplevel)),
+            if shared.pairs {
+                conn.toplevels
+                    .shadows
+                    .get_or_insert_with(Vec::new)
+                    .push(Shadow {
+                        handle: toplevel,
+                        title: String::new(),
+                        app_id: String::new(),
+                        identifier: None,
+                        done: false,
+                    });
+            } else {
+                conn.toplevels.add(Target::Ext(toplevel));
             }
         }
     }
@@ -457,6 +475,9 @@ impl Dispatch<ext_handle::ExtForeignToplevelHandleV1, SharedData> for Conn {
                 }
             }
             ext_handle::Event::Done => {
+                if let Some(t) = conn.toplevels.find(&target) {
+                    t.done = true;
+                }
                 if let Some(list) = data.list() {
                     conn.toplevels.publish(&list);
                 }

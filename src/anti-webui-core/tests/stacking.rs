@@ -135,7 +135,12 @@ fn a_stacking_context_keeps_its_descendants_together() {
     let mut ui = mount(|| {
         div()
             // Its child's high number only counts inside of it.
-            .child(tile(1).relative().z_index(1).child(tile(2).relative().z_index(100)))
+            .child(
+                tile(1)
+                    .relative()
+                    .z_index(1)
+                    .child(tile(2).relative().z_index(100)),
+            )
             .child(tile(3).relative().z_index(2))
             // Without a context, its child is ordered with the others above.
             .child(tile(4).absolute().child(tile(5).relative().z_index(5)))
@@ -148,7 +153,13 @@ fn a_stacking_context_keeps_its_descendants_together() {
 fn negative_z_goes_above_its_contexts_background() {
     let mut ui = mount(|| {
         div()
-            .child(tile(1).relative().z_index(0).child(tile(2).relative().z_index(-1)).child(tile(3)))
+            .child(
+                tile(1)
+                    .relative()
+                    .z_index(0)
+                    .child(tile(2).relative().z_index(-1))
+                    .child(tile(3)),
+            )
             .child(tile(4).child(tile(5).relative().z_index(-1)))
     });
     // The first is a context: 2 stays above its background. The other isn't: 5 goes to the root.
@@ -214,9 +225,13 @@ fn changes_take_effect_and_damage_what_moved() {
             .child(watching(
                 hovered,
                 1,
-                tile(1)
-                    .ml(10.0)
-                    .dyn_style(move |s| if z.get() != 0 { s.relative().z_index(z.get()) } else { s }),
+                tile(1).ml(10.0).dyn_style(move |s| {
+                    if z.get() != 0 {
+                        s.relative().z_index(z.get())
+                    } else {
+                        s
+                    }
+                }),
             ))
             .child(watching(hovered, 2, tile(2).ml(10.0).mt(-20.0)))
             .child(tile(3).ml(200.0))
@@ -335,11 +350,19 @@ fn a_ui_after_another_in_the_same_window_starts_afresh() {
     // A `Ui` dropped without closing its window leaves the window to the next one: its root went
     // with it, and the next one's root is a stacking context and a flex column all the same.
     for _ in 0..20 {
-        let mut ui = mount(|| div().child(tile(1).absolute()).child(tile(2).opacity(0.5)).child(tile(3)));
+        let mut ui = mount(|| {
+            div()
+                .child(tile(1).absolute())
+                .child(tile(2).opacity(0.5))
+                .child(tile(3))
+        });
         assert_eq!(order(&mut ui), [3, 1, 2]);
         let (nodes, flex) = anti_webui_core::tree::with_doc(|d| {
             let root = d.root.unwrap();
-            (d.nodes.len(), d.nodes[root].computed.display == Display::Flex)
+            (
+                d.nodes.len(),
+                d.nodes[root].computed.display == Display::Flex,
+            )
         });
         assert_eq!(nodes, 5);
         assert!(flex);
@@ -350,13 +373,11 @@ fn a_ui_after_another_in_the_same_window_starts_afresh() {
 fn what_comes_out_of_display_none_takes_its_place_in_the_order() {
     let shown = signal(false);
     let mut ui = mount(move || {
-        div()
-            .child(tile(1).relative())
-            .child(
-                div()
-                    .dyn_style(move |s| if shown.get() { s } else { s.hidden() })
-                    .child(tile(2).opacity(0.5)),
-            )
+        div().child(tile(1).relative()).child(
+            div()
+                .dyn_style(move |s| if shown.get() { s } else { s.hidden() })
+                .child(tile(2).opacity(0.5)),
+        )
     });
     assert_eq!(order(&mut ui), [1]);
     shown.set(true);

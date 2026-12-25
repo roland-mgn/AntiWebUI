@@ -178,6 +178,12 @@ impl Ctx<'_> {
         self.state.request_paste(kind);
     }
 
+    /// Asks for the files on the clipboard, or else its text, or else its picture, which come as
+    /// [`WindowEvent::PasteFiles`] or [`WindowEvent::Paste`].
+    pub fn request_paste_files(&mut self) {
+        self.state.request_paste_files();
+    }
+
     /// Something another thread can call to wake up the event loop, which then calls
     /// [`X11Handler::woken`].
     pub fn waker(&self) -> Option<impl Fn() + Send + Sync + use<>> {

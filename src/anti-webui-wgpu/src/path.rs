@@ -947,7 +947,8 @@ impl PathPass {
         let mut jobs: Vec<Job<'_>> = Vec::new();
         let mut seen = std::collections::HashSet::new();
         self.collect_jobs(primitives, &mut jobs, &mut seen);
-        if jobs.len() < MANY_SHAPES {
+        // A browser has no threads for us.
+        if jobs.len() < MANY_SHAPES || cfg!(target_arch = "wasm32") {
             return;
         }
         self.ensure_pipeline(device);

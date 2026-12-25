@@ -114,7 +114,11 @@ impl FrameClock {
     /// A refresh: the last one the screen is known to have had.
     pub fn refresh_at(&self) -> Option<i64> {
         let period = self.period()?;
-        let recent = self.shown.iter().copied().skip(self.shown.len().saturating_sub(RECENT));
+        let recent = self
+            .shown
+            .iter()
+            .copied()
+            .skip(self.shown.len().saturating_sub(RECENT));
         earliest(recent, period).map(|t| t as i64)
     }
 
@@ -282,7 +286,11 @@ mod tests {
         run(&mut clock, 0..300, MS, MS, 0);
         // The compositor takes some frames a refresh later than others.
         for (n, slot) in [0, 1, 0, 1, 1, 0, 0, 1].into_iter().enumerate() {
-            clock.shown(n as i64 * PERIOD, SAID, Some((n as i64 - 3 - slot) * PERIOD));
+            clock.shown(
+                n as i64 * PERIOD,
+                SAID,
+                Some((n as i64 - 3 - slot) * PERIOD),
+            );
         }
         let start = 301 * PERIOD + MS + 123;
         assert_eq!(clock.frame_time(start, 100 * MS).time, start);

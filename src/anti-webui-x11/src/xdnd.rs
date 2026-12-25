@@ -92,7 +92,7 @@ fn action_atom(state: &State, action: DragAction) -> Atom {
 }
 
 impl State {
-    fn atom_name(&mut self, atom: Atom) -> String {
+    pub(crate) fn atom_name(&mut self, atom: Atom) -> String {
         if let Some(n) = self.dnd.names.get(&atom) {
             return n.clone();
         }
@@ -107,7 +107,7 @@ impl State {
         name
     }
 
-    fn atom_of(&mut self, name: &str) -> Atom {
+    pub(crate) fn atom_of(&mut self, name: &str) -> Atom {
         if let Some((&a, _)) = self.dnd.names.iter().find(|(_, n)| *n == name) {
             return a;
         }

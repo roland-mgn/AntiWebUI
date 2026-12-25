@@ -5,8 +5,8 @@ use super::shape::paint_table;
 use crate::color::color_scheme;
 use crate::shapes::{MaterialShape, fit, morph_spring, table};
 use anti_webui::prelude::*;
+use anti_webui::time::Instant;
 use std::cell::OnceCell;
-use std::time::Instant;
 
 const CONTAINER: f32 = 48.0;
 const ACTIVE: f32 = 38.0;

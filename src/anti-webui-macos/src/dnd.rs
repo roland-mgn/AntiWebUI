@@ -7,21 +7,25 @@ use crate::keyboard::modifiers_of;
 use crate::state::State;
 use crate::view::View;
 use anti_webui_core::event::{DragAction, DragActions, DragResult, WindowEvent};
+use anti_webui_core::files::PasteReader;
 use anti_webui_core::geometry::{PointF, PointI, SizeI};
 use anti_webui_core::platform::DragOffer;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, ProtocolObject};
 use objc2::{AnyThread, DefinedClass};
 use objc2_app_kit::{
-    NSBitmapFormat, NSBitmapImageRep, NSDeviceRGBColorSpace, NSDragOperation, NSDraggingInfo,
-    NSDraggingItem, NSEvent, NSImage, NSPasteboard, NSPasteboardItem, NSPasteboardType,
+    NSBitmapFormat, NSBitmapImageFileType, NSBitmapImageRep, NSDeviceRGBColorSpace,
+    NSDragOperation, NSDraggingInfo, NSDraggingItem, NSEvent, NSImage, NSPasteboard,
+    NSPasteboardItem, NSPasteboardType,
 };
 use objc2_core_foundation::CFRetained;
-use objc2_foundation::{NSArray, NSData, NSPoint, NSRect, NSSize, NSString, NSURL};
+use objc2_foundation::{NSArray, NSData, NSDictionary, NSPoint, NSRect, NSSize, NSString, NSURL};
 use objc2_io_surface::{IOSurfaceLockOptions, IOSurfaceRef};
 
 const TEXT: &str = "public.utf8-plain-text";
 const FILE_URL: &str = "public.file-url";
+/// What many programs copy pictures as, which is made into PNG here.
+const TIFF: &str = "public.tiff";
 const TEXT_MIMES: [&str; 3] = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"];
 const FILES_MIME: &str = "text/uri-list";
 
@@ -33,6 +37,9 @@ fn type_of(mime: &str) -> &str {
         FILES_MIME => FILE_URL,
         "text/html" => "public.html",
         "image/png" => "public.png",
+        "image/jpeg" => "public.jpeg",
+        "image/gif" => "com.compuserve.gif",
+        "image/webp" => "org.webmproject.webp",
         m => m,
     }
 }
@@ -53,7 +60,10 @@ fn mimes_of(types: &[String]) -> Vec<String> {
             }
             FILE_URL => add(FILES_MIME),
             "public.html" => add("text/html"),
-            "public.png" => add("image/png"),
+            "public.png" | TIFF => add("image/png"),
+            "public.jpeg" => add("image/jpeg"),
+            "com.compuserve.gif" => add("image/gif"),
+            "org.webmproject.webp" => add("image/webp"),
             m if m.contains('/') => add(m),
             _ => {}
         }
@@ -94,10 +104,33 @@ fn read(board: &NSPasteboard, mime: &str) -> Vec<u8> {
             .map(|s| s.to_string().into_bytes())
             .unwrap_or_default();
     }
-    board
-        .dataForType(&t)
-        .map(|d| d.to_vec())
-        .unwrap_or_default()
+    if let Some(data) = board.dataForType(&t) {
+        return data.to_vec();
+    }
+    if mime == "image/png" {
+        return png_of_tiff(board).unwrap_or_default();
+    }
+    Vec::new()
+}
+
+fn png_of_tiff(board: &NSPasteboard) -> Option<Vec<u8>> {
+    let tiff = board.dataForType(&ns(TIFF))?;
+    let rep = NSBitmapImageRep::imageRepWithData(&tiff)?;
+    // SAFETY: there are no properties, whose types would have to be right.
+    let png = unsafe {
+        rep.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new())
+    }?;
+    Some(png.to_vec())
+}
+
+fn types_of(board: &NSPasteboard) -> Vec<String> {
+    let types = board.types();
+    types.map_or_else(Vec::new, |a| a.iter().map(|t| t.to_string()).collect())
+}
+
+/// What a paste that takes files gets off a pasteboard.
+pub(crate) fn pasted(board: &NSPasteboard) -> WindowEvent {
+    PasteReader::new(&mimes_of(&types_of(board))).read(|mime| read(board, mime))
 }
 
 /// A drag coming in, from another program or from us.
@@ -154,10 +187,7 @@ impl View {
     ) -> NSDragOperation {
         let shared = &self.ivars().shared;
         let board = info.draggingPasteboard();
-        let types: Vec<String> = board
-            .types()
-            .map(|a| a.iter().map(|t| t.to_string()).collect())
-            .unwrap_or_default();
+        let types = types_of(&board);
         let mimes = mimes_of(&types);
         let position = self.drag_position(info);
         let modifiers = modifiers_of(NSEvent::modifierFlags_class());
@@ -441,7 +471,17 @@ impl State {
 
     /// What the view takes from other programs.
     pub(crate) fn register_drags(&self) {
-        let types = [TEXT, FILE_URL, "public.html", "public.png"].map(ns);
+        let types = [
+            TEXT,
+            FILE_URL,
+            "public.html",
+            "public.png",
+            TIFF,
+            "public.jpeg",
+            "com.compuserve.gif",
+            "org.webmproject.webp",
+        ]
+        .map(ns);
         self.view
             .registerForDraggedTypes(&NSArray::from_retained_slice(&types));
     }

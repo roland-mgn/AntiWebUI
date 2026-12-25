@@ -24,6 +24,7 @@ use windows::Win32::Graphics::Gdi::{
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Controls::MARGINS;
 use windows::Win32::UI::HiDpi::{AdjustWindowRectExForDpi, GetDpiForWindow};
+use windows::Win32::UI::Shell::DragAcceptFiles;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::HSTRING;
 
@@ -114,6 +115,8 @@ impl State {
             }
         };
         shared.hwnd.set(hwnd);
+        // SAFETY: our window.
+        unsafe { DragAcceptFiles(hwnd, true) };
         shared.windows.borrow_mut().push(hwnd);
         crate::testing::opened(hwnd);
         let manipulation = Manipulation::new(hwnd, shared.clone());
@@ -320,6 +323,17 @@ impl State {
         if let Some(text) = clipboard::get(self.hwnd) {
             self.shared.push(WindowEvent::Paste { kind, text });
         }
+    }
+
+    /// The files on the clipboard, or else its text, or else its picture.
+    pub fn request_paste_files(&mut self) {
+        self.shared.push(clipboard::pasted(self.hwnd));
+    }
+
+    /// Hands over the files that were dropped.
+    pub fn receive_drop(&mut self, mime: String) {
+        let bytes = self.shared.dropped.take();
+        self.shared.push(WindowEvent::DropData { mime, bytes });
     }
 
     pub fn set_title(&mut self, title: &str) {

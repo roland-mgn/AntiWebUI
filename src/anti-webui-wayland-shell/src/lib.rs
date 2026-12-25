@@ -77,7 +77,7 @@ mod workspaces;
 #[cfg(feature = "apps")]
 pub use apps::{AppAction, Application, Apps, apps, icon_path};
 #[cfg(feature = "audio")]
-pub use audio::{Audio, AudioDevice, AudioStream, audio};
+pub use audio::{Audio, AudioCard, AudioDevice, AudioPort, AudioProfile, AudioStream, audio};
 #[cfg(feature = "battery")]
 pub use battery::{Battery, BatteryDevice, BatteryKind, BatteryState, battery};
 #[cfg(feature = "bluetooth")]
@@ -89,7 +89,11 @@ pub use lock::{LockState, SessionLock, lock_session, lock_state, spawn_lock_sess
 #[cfg(feature = "media")]
 pub use media::{Media, PlaybackStatus, Player, media};
 #[cfg(feature = "network")]
-pub use network::{AccessPoint, Connectivity, NetError, Network, Security, Wired, network};
+pub use network::{
+    AccessPoint, ActivationState, ConnectionKind, ConnectionSettings, Connectivity, DeviceKind,
+    DeviceState, IpConfig, IpMethod, IpSettings, NetError, Network, NetworkDevice, SavedConnection,
+    Security, Wired, network,
+};
 #[cfg(feature = "jobs")]
 pub use jobs::{Job, JobServer, JobState, job_server};
 #[cfg(feature = "notifications")]

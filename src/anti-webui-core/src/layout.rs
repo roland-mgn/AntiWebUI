@@ -7,13 +7,13 @@ use crate::animation::RunningTransition;
 use crate::geometry::{Affine, PointI, RectI, Scale, SizeI};
 use crate::scene::Clip;
 use crate::text::{ShapeStyle, TextSystem};
+use crate::time::Instant;
 use crate::tree::{Document, Node, NodeId, NodeKind, PopupSurface};
 use anti_webui_style::{
     ANIMATED_FIELDS, AlignContent, AlignItems, ComputedStyle, ContentVisibility, Display, Edges,
     FlexWrap, JustifyContent, Length, Overflow, Position, Sheet, WhiteSpace,
 };
 use std::collections::BinaryHeap;
-use std::time::Instant;
 
 /// A length after conversion to physical pixels; percentages stay unresolved until the
 /// containing block is known.
@@ -1570,7 +1570,9 @@ impl Engine<'_> {
                 // What is laid over the picture has no say in the size of the box. It is laid out
                 // as the box's `display` says, as in CSS.
                 match self.doc.nodes[id].computed.display {
-                    Display::Flex => self.flex(id, Some(inner.0), Some(inner.1), Some(inner.0), true),
+                    Display::Flex => {
+                        self.flex(id, Some(inner.0), Some(inner.1), Some(inner.0), true)
+                    }
                     _ => self.block(id, Some(inner.0), Some(inner.1), Some(inner.0), true),
                 };
                 let size = SizeI::new(w, h);

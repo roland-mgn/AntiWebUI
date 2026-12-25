@@ -32,6 +32,13 @@ ash.workspace = true
 libc.workspace = true
 libloading.workspace = true
 
+# WebGPU where the browser has it, and WebGL 2 elsewhere. What wgpu makes there belongs to the page's
+# only thread; saying that it is `Send` holds as long as the program is built without wasm's threads.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wgpu = { workspace = true, features = ["webgl", "fragile-send-sync-non-atomic-wasm"] }
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = ["HtmlCanvasElement"] }
+
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2.workspace = true
 objc2-metal = { workspace = true, features = [

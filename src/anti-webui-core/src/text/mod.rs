@@ -5,9 +5,19 @@
 #[doc(hidden)]
 pub mod edit;
 pub mod editor;
+mod faces;
 pub mod rich;
 #[doc(hidden)]
 pub mod selection;
+mod words;
+
+#[doc(hidden)]
+pub use words::set_word_segmenter;
+
+#[doc(hidden)]
+pub use faces::{
+    FaceRequest, add_font_faces, fonts_arrived, fonts_loading, has_fonts, take_font_requests,
+};
 
 use crate::geometry::{RectI, Scale, SizeI};
 use crate::tree::{Document, with_doc};
@@ -63,6 +73,8 @@ pub struct TextSystem {
     with_stand_ins: HashMap<FontFamily, Arc<str>>,
     centrals: HashMap<(FontFamily, u32, FontWeight), (f32, f32)>,
     averages: HashMap<AverageKey, AverageLetter>,
+    /// Fonts that are fetched as text needs them.
+    faces: faces::Faces,
 }
 
 /// What the average letter of a style depends on: the font, its size, the line height and the
@@ -95,6 +107,7 @@ impl TextSystem {
             with_stand_ins: HashMap::new(),
             centrals: HashMap::new(),
             averages: HashMap::new(),
+            faces: faces::Faces::default(),
         }
     }
 
@@ -110,8 +123,17 @@ impl TextSystem {
             if !out.is_empty() {
                 out.push(',');
             }
-            out.push_str(name);
             let bare = name.trim().trim_matches(['"', '\'']).to_lowercase();
+            if let Some(pieces) = self.piece_names(&bare) {
+                // A family that comes in pieces has a name for each that is here. One that is
+                // here in no piece keeps its own, so that the list isn't empty.
+                if !pieces.is_empty() {
+                    let quoted: Vec<_> = pieces.iter().map(|p| format!("\"{p}\"")).collect();
+                    out.push_str(&quoted.join(","));
+                    continue;
+                }
+            }
+            out.push_str(name);
             if let Some((_, stand_ins)) = STAND_INS.iter().find(|(n, _)| *n == bare) {
                 out.push(',');
                 out.push_str(stand_ins);
@@ -166,10 +188,8 @@ impl TextSystem {
             return;
         }
         self.prepared.push(script);
-        let Some(script) = PropertyNamesShort::<IcuScript>::new()
-            .get(script)
-            .and_then(|name| Script::parse(name).ok())
-        else {
+        self.use_faces_for(script);
+        let Some(script) = fontique_script(script) else {
             return;
         };
         let with_locale = FallbackKey::new(script, self.locale.as_ref());
@@ -263,6 +283,11 @@ impl TextSystem {
     }
 }
 
+fn fontique_script(script: IcuScript) -> Option<Script> {
+    let name = PropertyNamesShort::<IcuScript>::new().get(script)?;
+    Script::parse(name).ok()
+}
+
 /// The user's locale where it isn't in the environment: Windows sets no `LANG`, and without it
 /// Japanese text would get Chinese forms of its kanji.
 #[cfg(windows)]
@@ -279,9 +304,24 @@ fn user_locale() -> Option<String> {
     (n > 1).then(|| String::from_utf16_lossy(&buf[..n as usize - 1]))
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_arch = "wasm32")))]
 fn user_locale() -> Option<String> {
     None
+}
+
+#[cfg(target_arch = "wasm32")]
+static USER_LOCALE: OnceLock<String> = OnceLock::new();
+
+#[cfg(target_arch = "wasm32")]
+fn user_locale() -> Option<String> {
+    USER_LOCALE.get().cloned()
+}
+
+/// Says what language the browser is in. To call before any text is shaped.
+#[cfg(target_arch = "wasm32")]
+#[doc(hidden)]
+pub fn set_user_locale(tag: String) {
+    let _ = USER_LOCALE.set(tag);
 }
 
 thread_local! {
@@ -295,6 +335,8 @@ static SYSTEM_FONTS: OnceLock<Collection> = OnceLock::new();
 /// waits less for it, if at all. What a thread registers stays its own, as before.
 #[doc(hidden)]
 pub fn prepare_system_fonts() {
+    // A browser has neither the fonts nor the thread.
+    #[cfg(not(target_arch = "wasm32"))]
     if SYSTEM_FONTS.get().is_none() {
         let _ = std::thread::Builder::new()
             .name("anti-webui fonts".into())
@@ -597,6 +639,8 @@ impl ShapeStyle {
 struct ShapeKey {
     version: u64,
     fonts: u64,
+    /// How many fonts had come, for text that waited for some.
+    arrivals: u64,
     style: ShapeStyle,
     rich: Option<RichKey>,
 }
@@ -663,6 +707,8 @@ pub struct TextLayout {
     final_break: Option<(i32, TextAlign)>,
     /// [`TextLayout::ink_bounds`] of the lines as they are broken now.
     ink: Cell<Option<RectI>>,
+    /// Some of the fonts for it are on their way.
+    waits: bool,
 }
 
 impl TextLayout {
@@ -688,9 +734,10 @@ impl TextLayout {
         rich: Option<&rich::RichData>,
         scale: Scale,
     ) -> bool {
-        let key = ShapeKey {
+        let mut key = ShapeKey {
             version,
             fonts: ts.fonts_generation,
+            arrivals: if self.waits { ts.faces.arrivals } else { 0 },
             style: style.clone(),
             rich: rich.map(|r| RichKey::of(r, scale)),
         };
@@ -698,6 +745,19 @@ impl TextLayout {
             return false;
         }
         ts.note_asked(&style.family);
+        self.waits = ts.want_faces(text, &style.family, style.weight, style.style);
+        if let Some(r) = rich {
+            for (s, resolved) in r.spans.iter().zip(&r.resolved) {
+                let shape = &resolved.shape;
+                if (&shape.family, shape.weight, shape.style)
+                    != (&style.family, style.weight, style.style)
+                    && let Some(part) = text.get(s.range.clone())
+                {
+                    self.waits |= ts.want_faces(part, &shape.family, shape.weight, shape.style);
+                }
+            }
+        }
+        key.arrivals = if self.waits { ts.faces.arrivals } else { 0 };
         ts.prepare_fallbacks(text);
         let variations = ts.variations(style);
         let locale = ts.locale;
@@ -865,6 +925,11 @@ impl TextLayout {
         self.final_break = None;
         self.ink.set(None);
         true
+    }
+
+    /// Whether letters are missing whose fonts are on their way.
+    pub fn waits_for_fonts(&self) -> bool {
+        self.waits
     }
 
     /// The byte where the cluster at a point starts, if there is one right there.

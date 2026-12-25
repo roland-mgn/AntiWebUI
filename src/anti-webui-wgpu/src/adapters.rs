@@ -46,7 +46,8 @@ pub(crate) fn preferred() -> wgpu::Dx12AdapterFilter {
 fn first_by(preference: DXGI_GPU_PREFERENCE) -> Option<u64> {
     // SAFETY: plain calls.
     let factory = unsafe { CreateDXGIFactory1::<IDXGIFactory6>() }.ok()?;
-    let adapter: IDXGIAdapter1 = unsafe { factory.EnumAdapterByGpuPreference(0, preference) }.ok()?;
+    let adapter: IDXGIAdapter1 =
+        unsafe { factory.EnumAdapterByGpuPreference(0, preference) }.ok()?;
     let desc = unsafe { adapter.GetDesc1() }.ok()?;
     Some(luid(desc.AdapterLuid))
 }

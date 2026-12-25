@@ -6,6 +6,7 @@ use anti_webui_core::event::{
     AXIS_MOTION_GAIN, ClipboardKind, ImeUpdate, PinchPhase, PointerButton, ScrollPhase,
     ScrollSource, WindowEvent,
 };
+use anti_webui_core::files::PasteReader;
 use anti_webui_core::geometry::{PointF, PointI, Scale, SizeI};
 use anti_webui_core::platform::{CursorIcon, ImePurpose, ImeState, PopupId, PopupParams};
 use std::collections::HashMap;
@@ -174,7 +175,7 @@ pub struct State {
         zwp_primary_selection_source_v1::ZwpPrimarySelectionSourceV1,
         String,
     )>,
-    pub paste_tx: mpsc::Sender<(ClipboardKind, String)>,
+    pub paste_tx: mpsc::Sender<WindowEvent>,
     pub wake: OwnedFd,
     pub(crate) drag: crate::drag::DragState,
 
@@ -208,7 +209,7 @@ impl State {
         surface: wl_surface::WlSurface,
         role: SurfaceRole,
         logical_size: (i32, i32),
-        paste_tx: mpsc::Sender<(ClipboardKind, String)>,
+        paste_tx: mpsc::Sender<WindowEvent>,
         wake: OwnedFd,
         connection_popups: crate::grab::ConnectionPopups,
         mailbox: std::sync::Arc<crate::grab::Mailbox>,
@@ -553,7 +554,7 @@ impl State {
             ClipboardKind::Primary => self.primary_source.as_ref().map(|(_, t)| t.clone()),
         };
         if let Some(text) = own {
-            let _ = self.paste_tx.send((kind, text));
+            let _ = self.paste_tx.send(WindowEvent::Paste { kind, text });
             let _ = rustix::io::write(&self.wake, &[1]);
             return;
         }
@@ -587,10 +588,46 @@ impl State {
             let mut buf = Vec::new();
             if file.read_to_end(&mut buf).is_ok() {
                 let text = String::from_utf8_lossy(&buf).replace("\r\n", "\n");
-                let _ = tx.send((kind, text));
+                let _ = tx.send(WindowEvent::Paste { kind, text });
                 if let Some(w) = wake {
                     let _ = rustix::io::write(&w, &[1]);
                 }
+            }
+        });
+    }
+
+    /// Starts reading the files on the clipboard, or its text or picture; what there is arrives
+    /// through the paste channel.
+    pub fn request_paste_files(&mut self, conn: &Connection) {
+        if self.data_source.is_some() {
+            // Ours is text.
+            return self.request_paste(conn, ClipboardKind::Clipboard);
+        }
+        let Some(offer) = self.selection_offer.clone() else {
+            return;
+        };
+        let formats = self.offers.get(&offer.id()).cloned().unwrap_or_default();
+        let (tx, conn) = (self.paste_tx.clone(), conn.clone());
+        let wake = self.wake.try_clone().ok();
+        std::thread::spawn(move || {
+            // If the offer is over by now, nothing is written and the pipe ends.
+            let event = PasteReader::new(&formats).read(|format| {
+                use std::io::Read;
+                let mut bytes = Vec::new();
+                if let Ok((read, write)) = rustix::pipe::pipe_with(rustix::pipe::PipeFlags::CLOEXEC)
+                {
+                    offer.receive(format.to_owned(), write.as_fd());
+                    let _ = conn.flush();
+                    drop(write);
+                    if std::fs::File::from(read).read_to_end(&mut bytes).is_err() {
+                        bytes.clear();
+                    }
+                }
+                bytes
+            });
+            let _ = tx.send(event);
+            if let Some(w) = wake {
+                let _ = rustix::io::write(&w, &[1]);
             }
         });
     }
@@ -869,7 +906,7 @@ impl Dispatch<wl_pointer::WlPointer, ()> for State {
                 state.pointer_pos = (surface_x, surface_y);
                 state.apply_cursor();
                 let position = state.physical(surface_x, surface_y);
-                state.events.push(WindowEvent::PointerMoved {
+                state.events.push(WindowEvent::PointerEntered {
                     position,
                     modifiers,
                 });

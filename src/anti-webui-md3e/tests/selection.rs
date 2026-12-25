@@ -375,7 +375,10 @@ fn a_wavy_slider_flows_only_while_the_pointer_is_on_it() {
     assert_at_rest(&mut ui);
     pointer_at(&mut ui, 100.0, 24.0);
     settle(&mut ui);
-    assert!(ui.animating(), "the wave goes on while the pointer is on it");
+    assert!(
+        ui.animating(),
+        "the wave goes on while the pointer is on it"
+    );
     pointer_at(&mut ui, 600.0, 400.0);
     assert_at_rest(&mut ui);
 }

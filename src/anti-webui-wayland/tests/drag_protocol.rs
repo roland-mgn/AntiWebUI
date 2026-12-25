@@ -1,6 +1,6 @@
 //! Drag and drop against a small compositor that keeps to the protocol and writes down what it is
 //! asked. It shows the requests are what `wl_data_device` wants, not how a real compositor behaves.
-//! See `docs/design/23-drag-and-drop.md`. Pinching goes through the same small compositor.
+//! See `docs/design/23-drag-and-drop.md`. Pasting files and pinching go through the same small compositor.
 
 #![cfg(target_os = "linux")]
 
@@ -335,6 +335,7 @@ enum Command {
     Finish,
     Cancel,
     CloseIcon,
+    PasteFiles,
     Exit,
 }
 
@@ -364,6 +365,7 @@ impl WaylandHandler for Client_ {
                 Command::Finish => ctx.finish_drop(),
                 Command::Cancel => ctx.cancel_drag(),
                 Command::CloseIcon => ctx.close_drag_icon(),
+                Command::PasteFiles => ctx.request_paste_files(),
                 Command::Exit => ctx.exit(),
             }
         }
@@ -748,9 +750,53 @@ fn drag_and_drop_goes_by_the_protocol() {
     );
     w.until("the source to go", |w| w.state.sources_destroyed == 3);
 
+    pasting_reads_what_is_worth_most(&mut w);
     pinching_says_how_much_bigger_it_got(&mut w);
 
     w.commands.send(Command::Exit).unwrap();
+}
+
+/// Of what is on the clipboard, files are read first, then text, then a picture.
+fn pasting_reads_what_is_worth_most(w: &mut World) {
+    w.state.received.clear();
+    let copied = |w: &mut World, mimes: &[&str]| {
+        let dh = w.display.handle();
+        let (client, device) = (w.client.clone().unwrap(), w.state.device.clone().unwrap());
+        let offer = client
+            .create_resource::<wl_data_offer::WlDataOffer, (), Compositor>(&dh, 3, ())
+            .unwrap();
+        device.data_offer(&offer);
+        for m in mimes {
+            offer.offer(m.to_string());
+        }
+        device.selection(Some(&offer));
+        w.pump();
+        w.commands.send(Command::PasteFiles).unwrap();
+    };
+    let answer = |w: &mut World, mime: &str, data: &[u8]| {
+        w.until("a read of the clipboard", |w| !w.state.received.is_empty());
+        let (asked, fd) = w.state.received.remove(0);
+        assert_eq!(asked, mime);
+        std::fs::File::from(fd).write_all(data).unwrap();
+    };
+    copied(w, &["text/html", "image/png"]);
+    answer(w, "image/png", b"PNG");
+    let WindowEvent::PasteFiles(files) = w.next_event() else {
+        panic!("a picture is a file");
+    };
+    assert_eq!((files[0].name(), files[0].size()), ("image.png", Some(3)));
+    // Addresses aren't files, so the text is next.
+    copied(w, &["text/plain", "image/png", "text/uri-list"]);
+    answer(w, "text/uri-list", b"https://a.b/\r\n");
+    answer(w, "text/plain", b"words");
+    let event = w.next_event();
+    assert!(
+        matches!(&event, WindowEvent::Paste { text, .. } if text == "words"),
+        "{event:?}"
+    );
+    copied(w, &["audio/x-nothing"]);
+    let event = w.next_event();
+    assert!(matches!(&event, WindowEvent::Paste { text, .. } if text.is_empty()));
 }
 
 /// A pinch goes through as how much bigger it got since the last time.

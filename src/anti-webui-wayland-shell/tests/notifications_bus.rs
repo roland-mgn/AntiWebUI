@@ -165,45 +165,45 @@ fn notifications_are_kept_shown_and_answered() {
     );
     assert!(server.notifications().is_empty() && server.popups().is_empty());
 
-    // One that expires leaves the screen, stays kept, and remains actionable without closing.
+    // One that expires leaves the screen but stays kept, and still the program's: it isn't told
+    // it closed, so clicking it in the list later reaches the program.
     let second = notify(
         &client,
         0,
         "Soon gone",
         "",
-        &["run", "Run"],
+        &["default", "Open"],
         HashMap::new(),
         150,
     );
     until("it to show", || server.popups().len() == 1);
     until("it to expire", || server.popups().is_empty());
-    std::thread::sleep(Duration::from_millis(100));
-    anti_webui_core::channel::pump();
-    assert!(!heard_has(("NotificationClosed", second, "1")));
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(
+        !heard_has(("NotificationClosed", second, "1")),
+        "a kept one is not closed when it expires"
+    );
     assert_eq!(server.notifications()[0].id, second);
-
-    // Clicking the persisted notification after popup expiry still emits ActionInvoked then Closed.
-    server.notifications()[0].invoke("run");
-    until("the persisted action", || {
-        heard_has(("ActionInvoked", second, "run"))
+    server.notifications()[0].invoke("default");
+    until("the action from the list", || {
+        heard_has(("ActionInvoked", second, "default"))
     });
-    until("the persisted close", || {
+    until("the close after it", || {
         heard_has(("NotificationClosed", second, "2"))
     });
     assert!(
-        heard_pos(("ActionInvoked", second, "run")).unwrap()
+        heard_pos(("ActionInvoked", second, "default")).unwrap()
             < heard_pos(("NotificationClosed", second, "2")).unwrap()
     );
     assert!(server.notifications().is_empty());
 
-    // Transient notifications expire completely and emit NotificationClosed(Expired).
-    let mut transient_hints = HashMap::new();
-    transient_hints.insert("transient", Value::from(true));
-    let ephemeral = notify(&client, 0, "Ephemeral", "", &[], transient_hints, 150);
-    until("transient to show", || server.popups().len() == 1);
-    until("transient to expire", || server.popups().is_empty());
-    until("the transient expiry", || {
-        heard_has(("NotificationClosed", ephemeral, "1"))
+    // A transient one goes when it expires, and is closed as expired.
+    let mut transient = HashMap::new();
+    transient.insert("transient", Value::from(true));
+    let fleeting = notify(&client, 0, "Fleeting", "", &[], transient, 150);
+    until("it to show", || server.popups().len() == 1);
+    until("its expiry", || {
+        heard_has(("NotificationClosed", fleeting, "1"))
     });
     assert!(server.notifications().is_empty());
 

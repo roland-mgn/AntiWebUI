@@ -170,12 +170,10 @@ static SHARED: OnceLock<Shared> = OnceLock::new();
 
 /// The tray. It starts following it the first time.
 pub fn tray() -> Tray {
-    Tray(dbus::init_then_follow(&SHARED, follow, || {
-        Shared {
-            available: shared_signal(false),
-            items: shared_signal(Vec::new()),
-            menus: Mutex::new(HashMap::new()),
-        }
+    Tray(dbus::init_then_follow(&SHARED, follow, || Shared {
+        available: shared_signal(false),
+        items: shared_signal(Vec::new()),
+        menus: Mutex::new(HashMap::new()),
     }))
 }
 

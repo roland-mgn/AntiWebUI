@@ -32,6 +32,7 @@ Web 技術の資産そのもの（HTML/JS）の流用は目標にしない。代
 │ anti-webui-x11        X11 バックエンド                          │
 │ anti-webui-macos      macOS バックエンド（AppKit）               │
 │ anti-webui-windows    Windows バックエンド（Win32）             │
+│ anti-webui-web        ブラウザのバックエンド（WebAssembly）      │
 └──────────────────────────────────────────────────────────────┘
 ```
 

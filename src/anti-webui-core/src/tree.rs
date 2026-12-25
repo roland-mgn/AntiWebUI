@@ -1089,6 +1089,19 @@ impl Document {
         self.mark_layout();
     }
 
+    /// Lays out again what has letters whose fonts were on their way.
+    pub(crate) fn invalidate_waiting_text(&mut self) {
+        let waits = |n: &Node| match &n.kind {
+            NodeKind::Text(t) => t.layout.waits_for_fonts(),
+            NodeKind::Edit(e) => e.waits_for_fonts(),
+            _ => false,
+        };
+        let waiting = self.nodes.iter().filter(|(_, n)| waits(n));
+        for id in waiting.map(|(id, _)| id).collect::<Vec<_>>() {
+            self.invalidate_layout(id);
+        }
+    }
+
     pub fn mark_layout(&mut self) {
         self.access_stale = true;
         self.dirty.layout = true;

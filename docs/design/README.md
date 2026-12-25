@@ -46,6 +46,8 @@ AntiWebUI は WebView に頼らず、wgpu による自前描画とネイティ�
 | 39 | [platform-windows](39-platform-windows.md) | Windows バックエンド：Win32 を直接使う、`MsgWaitForMultipleObjectsEx` で回すループとモーダルなループの中のポンプ、Per-Monitor v2 の DPI、DirectComposition の上の DX12 のスワップチェーン、`WaitForVBlank` のスレッド、IMM32 の IME、アクティブにならないポップアップ、ファイバーでの 8 MiB のスタック、合成メッセージでの端から端までのテスト |
 | 40 | [math](40-math.md) | 数式（LaTeX）：ライブラリの比較と RaTeX、core の `drawing`（em 単位のグリフ、矩形、パス）とインラインボックスのベースライン、`anti-webui-math` の `math`、文中の式の折り返し、通しの式番号と `leqno`、`\label` と `\eqref`、Markdown の `$`、`$$`、` ```math ` とエディタ、Chromium の KaTeX との比較 |
 | 41 | [gpu-canvas](41-gpu-canvas.md) | `gpu_canvas`：利用者が wgpu で描く箱、core と renderer の分担、変更矩形と描くタイミング、専用の encoder と error scope、device が変わったとき、色空間、device の limits、何が描いているかを知る `gpu_info` |
+| 42 | [platform-web](42-platform-web.md) | ブラウザ（WebAssembly）：1 枚の canvas への重ね合わせと部分描画、WebGPU と WebGL 2、必要な分だけ取る Web フォント、見えない `textarea` の IME、クリップボード、スレッドの代わり、辞書、サイズの内訳、ページの作り方、できないこと |
+| 43 | [files](43-files.md) | ファイルの受け取り：貼り付けとドロップを 1 つの `on_files` で。パスのないブラウザでも同じ `ReceivedFile`、クリップボードの形式を選ぶ順、環境ごとの違い |
 
 ## 用語
 

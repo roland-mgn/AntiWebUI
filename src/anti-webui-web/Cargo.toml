@@ -1,0 +1,58 @@
+[package]
+name = "anti-webui-web"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Runs AntiWebUI in a browser, compiled to WebAssembly"
+
+# Browsers only: elsewhere the crate is empty, so that the workspace builds on every OS.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+anti-webui-core.workspace = true
+log.workspace = true
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+# Fonts come as WOFF2, which browsers read but don't hand over decoded.
+wuff = { version = "0.2", default-features = false, features = ["brotli"] }
+web-sys = { version = "0.3", features = [
+    "Blob",
+    "Clipboard",
+    "ClipboardEvent",
+    "CompositionEvent",
+    "CssStyleDeclaration",
+    "DataTransfer",
+    "DataTransferItem",
+    "DataTransferItemList",
+    "Document",
+    "DomException",
+    "DomRect",
+    "DomRectReadOnly",
+    "DragEvent",
+    "Element",
+    "Event",
+    "EventTarget",
+    "AddEventListenerOptions",
+    "File",
+    "HtmlCanvasElement",
+    "HtmlDocument",
+    "HtmlElement",
+    "HtmlTextAreaElement",
+    "InputEvent",
+    "KeyboardEvent",
+    "Location",
+    "MouseEvent",
+    "Navigator",
+    "Node",
+    "Performance",
+    "ResizeObserver",
+    "ResizeObserverBoxOptions",
+    "ResizeObserverEntry",
+    "ResizeObserverOptions",
+    "ResizeObserverSize",
+    "Response",
+    "Url",
+    "WheelEvent",
+    "Window",
+    "console",
+] }

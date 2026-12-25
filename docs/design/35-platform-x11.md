@@ -336,6 +336,7 @@ CLIPBOARD と PRIMARY のセレクションを使う。読み書きはイベン�
   2. `SelectionNotify` で読み、INCR なら `PropertyNotify` で続きを読む。
   3. 自分が持ち主なら、手元の文字をそのまま返す（Wayland と同じ）。
   4. 5 秒で返事がなければ、空として扱う。
+- **ファイルと画像の貼り付け：** 受ける要素があるときだけ、先に `TARGETS` を聞く（[43](43-files.md)）。
 - **終わるとき：** 持ち主のままアプリを閉じると、クリップボードの中身が消える。`CLIPBOARD_MANAGER` がいれば、`SAVE_TARGETS` で中身を預ける（Chromium と GTK も同じ）。
 
 ## ドラッグ＆ドロップ

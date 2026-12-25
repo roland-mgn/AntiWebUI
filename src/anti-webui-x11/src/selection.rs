@@ -4,6 +4,7 @@
 
 use crate::state::State;
 use anti_webui_core::event::{ClipboardKind, WindowEvent};
+use anti_webui_core::files::PasteReader;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 use x11rb::connection::RequestConnection;
@@ -27,6 +28,10 @@ struct Owned {
 #[derive(Clone, PartialEq)]
 enum Purpose {
     Paste(ClipboardKind),
+    /// The formats the clipboard has, for a paste that takes files.
+    Formats,
+    /// One of those, and what to try after it.
+    Format(String, PasteReader),
     /// What was dropped, in this format.
     Drop(String),
 }
@@ -83,7 +88,9 @@ impl State {
 
     fn property_of(&self, purpose: &Purpose) -> Atom {
         match purpose {
-            Purpose::Paste(ClipboardKind::Clipboard) => self.atoms.ANTIWEBUI_SELECTION,
+            Purpose::Paste(ClipboardKind::Clipboard) | Purpose::Formats | Purpose::Format(..) => {
+                self.atoms.ANTIWEBUI_SELECTION
+            }
             Purpose::Paste(ClipboardKind::Primary) => self.atoms.ANTIWEBUI_PRIMARY,
             Purpose::Drop(_) => self.atoms.ANTIWEBUI_DROP,
         }
@@ -117,6 +124,29 @@ impl State {
         let target = self.atoms.UTF8_STRING;
         let time = self.last_time;
         self.ask(selection, Purpose::Paste(kind), target, false, time);
+    }
+
+    /// Asks for the files on the clipboard, or its text or picture.
+    pub(crate) fn request_paste_files(&mut self) {
+        let clipboard = self.atoms.CLIPBOARD;
+        if self.selections.owned.contains_key(&clipboard) {
+            // Ours is text.
+            return self.request_paste(ClipboardKind::Clipboard);
+        }
+        let (target, time) = (self.atoms.TARGETS, self.last_time);
+        self.ask(clipboard, Purpose::Formats, target, false, time);
+    }
+
+    /// Asks for the next format worth trying.
+    fn ask_for_next(&mut self, mut reader: PasteReader) {
+        let Some(format) = reader.next_format() else {
+            return self.events.push(PasteReader::nothing());
+        };
+        let target = self.atom_of(&format);
+        let latin1 = target == u32::from(AtomEnum::STRING);
+        let (clipboard, time) = (self.atoms.CLIPBOARD, self.last_time);
+        let purpose = Purpose::Format(format, reader);
+        self.ask(clipboard, purpose, target, latin1, time);
     }
 
     /// Reads what was dropped, as `target`.
@@ -229,6 +259,24 @@ impl State {
                     String::from_utf8_lossy(&bytes).into_owned()
                 };
                 self.events.push(WindowEvent::Paste { kind, text });
+            }
+            Purpose::Formats => {
+                let atoms = bytes.as_chunks::<4>().0.iter();
+                let formats: Vec<String> = atoms
+                    .map(|a| self.atom_name(Atom::from_ne_bytes(*a)))
+                    .collect();
+                self.ask_for_next(PasteReader::new(&formats));
+            }
+            Purpose::Format(format, reader) => {
+                let bytes = if latin1 {
+                    from_latin1(&bytes).into_bytes()
+                } else {
+                    bytes
+                };
+                match PasteReader::event(&format, &bytes) {
+                    Some(event) => self.events.push(event),
+                    None => self.ask_for_next(reader),
+                }
             }
             Purpose::Drop(mime) => {
                 self.events.push(WindowEvent::DropData { mime, bytes });

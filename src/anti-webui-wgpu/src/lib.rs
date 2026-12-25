@@ -30,6 +30,9 @@ pub mod linux_sync;
 mod path;
 mod renderer;
 mod video;
+#[cfg(target_arch = "wasm32")]
+#[doc(hidden)]
+pub mod web;
 
 use anti_webui_core::scene::Scene;
 pub use custom_shader::check_shader;

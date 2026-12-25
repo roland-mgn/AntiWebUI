@@ -12,6 +12,7 @@ use crate::scene::{
 use crate::shader::{Image, ShaderPaint};
 use crate::text::selection::{node_range, selectable_text_nodes};
 use crate::text::{Brush, TextLayout};
+use crate::time::{Duration, Instant};
 use crate::tree::{Document, LayerMemo, Node, NodeId, NodeKind, popup_id};
 use anti_webui_style::{
     BackgroundRepeat, BackgroundSize, Color, ComputedStyle, ImageRendering, Length, ObjectFit,
@@ -21,7 +22,6 @@ use parley::PositionedLayoutItem;
 use slotmap::{Key, KeyData};
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
 pub const CARET_BLINK: Duration = Duration::from_millis(530);
 
@@ -171,8 +171,16 @@ fn lifted_from(doc: &Document, id: NodeId) -> (Vec<NodeId>, Vec<NodeId>) {
     };
     let inside = |n: &NodeId| *n != id && doc.is_ancestor(id, *n);
     (
-        list.nodes[..list.negative].iter().copied().filter(inside).collect(),
-        list.nodes[list.negative..].iter().copied().filter(inside).collect(),
+        list.nodes[..list.negative]
+            .iter()
+            .copied()
+            .filter(inside)
+            .collect(),
+        list.nodes[list.negative..]
+            .iter()
+            .copied()
+            .filter(inside)
+            .collect(),
     )
 }
 
@@ -2177,6 +2185,9 @@ impl<F: Fn(Brush) -> (Color, bool, bool)> Lettering<'_, F> {
                 let synthesis = run.synthesis();
                 let glyphs: Vec<Glyph> = glyph_run
                     .positioned_glyphs()
+                    // Nothing shows for letters whose font is on its way, rather than the box for
+                    // letters that no font has.
+                    .filter(|g| g.id != 0 || !self.layout.waits_for_fonts())
                     .map(|g| Glyph {
                         id: g.id,
                         x: ox + g.x,

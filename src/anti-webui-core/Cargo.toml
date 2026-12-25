@@ -11,6 +11,9 @@ default = ["svg", "svg-text"]
 svg = ["dep:resvg", "dep:simplecss", "dep:svgtypes"]
 ## Text in SVG, which reads the fonts of the system when it comes up and adds 1.6 MiB.
 svg-text = ["svg", "resvg/text", "resvg/system-fonts"]
+## In a browser: line breaks in Thai, Lao, Khmer and Burmese, and moving by words in those, Chinese and
+## Japanese, for about 1.9 MB more to download. Always there elsewhere.
+dictionaries = ["parley/complex-scripts"]
 
 [dependencies]
 image.workspace = true
@@ -21,7 +24,6 @@ svgtypes = { workspace = true, optional = true }
 kurbo.workspace = true
 log.workspace = true
 anti-webui-style.workspace = true
-parley.workspace = true
 icu_properties.workspace = true
 slotmap.workspace = true
 unicode-segmentation.workspace = true
@@ -29,3 +31,13 @@ read-fonts.workspace = true
 
 [target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
 libc.workspace = true
+
+# In a browser, the dictionaries that find the words of Chinese, Japanese, Thai and the like are more
+# than half of a small program; what the browser has is used instead (see "辞書" in
+# `docs/design/42-platform-web.md`).
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+parley = { workspace = true, features = ["complex-scripts"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+parley.workspace = true
+web-time = "1.1"

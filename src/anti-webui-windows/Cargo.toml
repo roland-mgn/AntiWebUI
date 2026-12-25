@@ -9,6 +9,8 @@ license.workspace = true
 [target.'cfg(windows)'.dependencies]
 anti-webui-core.workspace = true
 raw-window-handle.workspace = true
+# Pictures are on the clipboard as bitmaps, which are made into PNG.
+image = { workspace = true, features = ["bmp"] }
 # For `#[implement]` of COM interfaces.
 windows-core.workspace = true
 windows = { workspace = true, features = [
@@ -32,6 +34,7 @@ windows = { workspace = true, features = [
     "Win32_UI_Input_Ime",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Input_Pointer",
+    "Win32_UI_Shell",
     "Win32_UI_TextServices",
     "Win32_UI_WindowsAndMessaging",
 ] }

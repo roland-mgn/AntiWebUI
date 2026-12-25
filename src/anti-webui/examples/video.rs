@@ -99,20 +99,14 @@ fn main() {
                         .items_center()
                         .gap(12.0)
                         .child(
-                            button(move || {
-                                if player.paused() {
-                                    "Play"
-                                } else {
-                                    "Pause"
-                                }
-                            })
-                            .on_click(move |_| {
-                                if player.paused() {
-                                    player.play();
-                                } else {
-                                    player.pause();
-                                }
-                            }),
+                            button(move || if player.paused() { "Play" } else { "Pause" })
+                                .on_click(move |_| {
+                                    if player.paused() {
+                                        player.play();
+                                    } else {
+                                        player.pause();
+                                    }
+                                }),
                         )
                         .child(text(move || clock(player.current_time())))
                         .child(dyn_view(move || {

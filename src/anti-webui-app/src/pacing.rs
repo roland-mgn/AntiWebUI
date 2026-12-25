@@ -12,7 +12,7 @@ use std::os::fd::OwnedFd;
 /// Where there are no sync files, there are never fences for when the GPU is done.
 #[cfg(not(unix))]
 type OwnedFd = std::convert::Infallible;
-use std::time::{Duration, Instant};
+use anti_webui_core::time::{Duration, Instant};
 
 /// More than this has no use: each frame ahead is one more refresh of latency.
 const MAX_ADVANCE: usize = 4;

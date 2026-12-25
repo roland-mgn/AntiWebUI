@@ -198,7 +198,7 @@ fn unit_at(
     let (x, y) = (q.x - n.abs.x as f32, q.y - n.abs.y as f32);
     let (a, b) = match granularity {
         Granularity::Char => (p.offset, p.offset),
-        Granularity::Word => t.layout.word_at(x, y),
+        Granularity::Word => super::words::whole_word(&t.text, t.layout.word_at(x, y)),
         Granularity::Line => t.layout.hard_line_at(x, y),
     };
     (

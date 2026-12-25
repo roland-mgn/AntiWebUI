@@ -4,10 +4,10 @@
 
 use crate::geometry::PointI;
 use crate::reactive::{Signal, batch, on_cleanup, signal};
+use crate::time::{Duration, Instant};
 use crate::tree::{Document, NodeId};
 use anti_webui_style::{AnimatedValue, Color, Style, Transition};
 use std::cell::{Cell, RefCell};
-use std::time::{Duration, Instant};
 
 type FrameCallback = Box<dyn FnOnce(Instant)>;
 

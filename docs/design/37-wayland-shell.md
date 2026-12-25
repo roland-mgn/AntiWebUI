@@ -367,6 +367,8 @@ capture(&client, opts)                 // Hyprland IPC の `Client` のアドレ
   - `Ext` で撮るには `ext_foreign_toplevel_handle_v1` が要る。ところが `toplevels()` は、操作できる wlr を優先している。
   - 両方あるときは、両方を bind する。ext のウィンドウは、app_id と title が同じもの、なければ app_id が同じで先に出たものと組にする。
   - 組になると、wlr 側の `Toplevel` にも `identifier` が入る。
+  - 組にするだけの ext かどうかは、bind したときに決まる。新しいウィンドウの ext と wlr は、どちらが先に届いてもよい（ShojiWM は ext が先）。
+  - wlr のウィンドウは、最初の `done` が届くまで一覧に出さず、組にもしない。
 - **バッファ：**
   - 今は `wl_shm`（memfd）だけを使う。ShojiWM はどちらのプロトコルでも XRGB8888 の shm しか出さない。
   - dmabuf をそのままテクスチャにするゼロコピーは、あと（T2）に回す。撮る側で render node のバッファを確保する仕組みと、描画側で BGRA の dmabuf を取り込む仕組みが要る。
@@ -385,7 +387,7 @@ capture(&client, opts)                 // Hyprland IPC の `Client` のアドレ
   - 最初の 1 枚は変化を待たない（Hyprland は `ignore_damage`、Ext は最初の capture がそうなっている）。
 - **終わり：**
   - 最後の `Capture` が消えると、撮るのをやめて session、frame、バッファを壊す。
-  - Ext の `stopped`、または Hyprland で 3 回続けて `failed` が来たら、`stopped()` が true になる。
+  - Ext の `stopped`、または Hyprland で 3 回続けて `failed` が来たとき、撮る前にウィンドウが閉じていたとき、使える shm の形式がないときは、`stopped()` が true になる。
 - **大きさの単位：** `max_size` はピクセルで指定する。論理の大きさに、出力の `scale` を掛けた値を渡す。
 
 ### ネットワーク
@@ -400,6 +402,14 @@ net.scan() -> Task<..>
 net.connect(&ap, password: Option<String>) -> Task<Result<(), NetError>>
 net.disconnect() -> Task<..>
 net.wired() -> Option<Wired>
+net.devices() -> Vec<NetworkDevice>     // interface, kind, state, speed, IPv4/IPv6 のアドレス、ゲートウェイ、DNS
+net.set_device_enabled(&device, bool) -> Task<..>
+net.connections() -> Vec<SavedConnection> // 保存済みの接続：name, kind, ssid, autoconnect, state
+net.activate(&c) -> Task<Result<(), NetError>>; net.deactivate(&c); net.forget(&c)
+net.set_autoconnect(&c, bool) -> Task<..>
+net.settings(&c) -> Task<Result<ConnectionSettings, _>>  // 名前、自動接続、鍵、IPv4/IPv6 の方式とアドレス
+net.save_settings(&c, ConnectionSettings) -> Task<..>
+net.join_hidden(ssid, security, password) -> Task<Result<(), NetError>>
 ```
 
 - **どのデバイスか：** `wired()` と、`scan`・`connect`・`disconnect` が使う Wi-Fi デバイスは、つながっているものがあればそれ、なければ最初のもの。順番は NetworkManager の `Devices` の順で、パスの文字列順（`Devices/10` が `Devices/2` より前）ではない。
@@ -407,6 +417,10 @@ net.wired() -> Option<Wired>
 - **パスワード：**
   - 保存済みの接続でパスワードが足りないときの入力（シークレットエージェント）は、あとで足す。
   - それまでは `NetError::NeedsSecret` を返す。
+- **設定の書き換え：** `save_settings` は `GetSettings` で全部を読み、よく使う項目のうち、読んだ値と違うものだけを変えて、`Update2`（フラグ 0：保存先はそのまま）で書き戻す。ほかの設定は残る。秘密（鍵）を含めなければ、保存済みの鍵はそのまま残る。保存済みの鍵は読めない（`key` は常に `None`）。新しい鍵は NetworkManager 自身が保存する（`psk-flags` 0）。`IpSettings` で表しきれない設定（IPv6 の `ignore`、TLS で確かめる名前つきの DNS など）も、変えなければそのまま残る。
+- **新旧の形：** NetworkManager は `addresses`・`dns`・`routes` の古い形と、`address-data`・`dns-data`・`route-data` の新しい形の両方を渡し、両方を書き戻すと古いほうを取る。古い形では DNS の名前や経路のテーブルが消えるので、新しい形があれば古い形は書き戻さない。
+- **最後に使った時刻：** `last_used` が変わっても NetworkManager は知らせないので、接続の状態が変わるたびに読み直す。
+- **アドレス：** `address-data` と文字の `gateway` で書く。DNS は、すでに `dns-data` があればそこに、なければどの NetworkManager も読む 2 進の `dns` に書く。方式を変えると、その方式が受け付けないアドレスや DNS は消す（残すと NetworkManager に断られる）。おかしなアドレスは、送る前に `ServiceError::Failed` で断る。
 - **iwd：** iwd を直接使う版はあとで足す。NetworkManager が iwd を下で使っている構成でも、NetworkManager 経由で動く。
 
 ### 通知、トレイ、メディア
@@ -434,7 +448,21 @@ let audio = audio();
 audio.default_sink() -> Option<Device>     // name, description, volume, muted
 audio.sinks(); audio.sources(); audio.streams()  // streams はアプリごとの音
 dev.set_volume(0.5) -> Task<..>; dev.set_muted(true); audio.set_default(&dev)
+stream.set_volume(0.5); stream.set_muted(true)
+stream.move_to(&dev)                       // 別の機器で鳴らす（録音なら別の機器から録る）
+dev.volumes; dev.positions                 // チャンネルごとの音量と位置（FL、FR など）
+dev.balance(); dev.set_balance(-0.5)       // 左右のバランス。-1 が左だけ、1 が右だけ
+dev.ports; dev.port; dev.set_port(i)       // ヘッドホン、スピーカー、HDMI などのポート
+audio.cards()                              // サウンドカード：profiles、profile
+card.set_profile(i)                        // 「アナログステレオ」「HDMI」「オフ」など
 ```
+
+- **音量とバランス：** `volume` はいちばん大きいチャンネルの音量。`set_volume` は各チャンネルの割合を保つので、バランスは変わらない。バランスは PulseAudio と同じく、小さい側が大きい側の何割かで決める。`set_balance` も PulseAudio と同じく、左右それぞれの側にまとめて倍率を掛ける。大きい側の音量と、同じ側の中での割合は変わらず、中央や低音（LFE）など左右でないチャンネルには触らない。
+- **機器の移動：** `move_to` は pipewire-pulse の `move-sink-input` と同じく、`default` メタデータのストリームの `target.object` に機器の `object.serial` を書く。リンクし直すのは WirePlumber で、選んだ機器はアプリごとに覚えられる。移す先が既定の機器のときは `-1` を書いて前の選択を取り消すので、そのあとは既定の機器についていく。再生を入力機器へは移せない（エラーを返す）。録音は出力機器からも録れる。
+- **カード：** `media.class` が `Audio/Device` のデバイスをバインドし、`EnumProfile`、`Profile`、`EnumRoute`、`Route` を読む。デバイスの info で、パラメータのフラグが変わったものだけを `enum_params` で読み直し、その後の core の sync が返った時点で前の値を置き換える。ポートは機器のノードの `device.id` と `card.profile.device` でカードのルートに結ぶ。選ぶときは `Profile` と `Route` のパラメータを `save` 付きで書く。
+- **音のレベル（ピーク）：** 読まない。機器ごとに録音のストリームを開いて、バッファを読む必要があるため。
+
+- **アプリごとの音（`AudioStream`）：** アプリ名、`media_name`、`icon_name`、実行ファイル名（`binary`）、用途（`role`、`media.role`。`Event` や `Notification` はシステムの音）、音量、ミュート、録音かどうか、つながる機器（`target`）を持つ。
 
 - **PipeWire の読み込み方：**
   - PipeWire をそのまま使う。libpipewire は動画の FFmpeg（[24](24-video.md)）と同じく、実行時に dlopen で読み込む。ビルドに C のライブラリは要らない。
@@ -448,6 +476,11 @@ dev.set_volume(0.5) -> Task<..>; dev.set_muted(true); audio.set_default(&dev)
   - 検索：`apps.search("fire")`。名前、汎用名、キーワードへの部分一致と頭文字で探す。
   - アイコン：アイコンテーマから探したパスを返し、`img()` に渡せる。
   - 起動：`app.launch()` は Exec のフィールドコードを外して、`setsid` で起動する。`xdg_activation` のトークンを渡すので、起動したアプリが前に出る。
+  - 別のプログラムを通す起動：`app.launch_in(["systemd-run", "--user", "--scope", "--collect", "--expand-environment=no", "--"])`。
+    - シェルが systemd のサービスだと、`setsid` で切り離しても cgroup は同じなので、シェルを止めるとアプリも終わる。アプリごとの scope に入れると残る。
+    - 端末で動くアプリでは、端末のコマンドの前に付く。
+    - `--expand-environment=no`（systemd 254 以降）がないと、`systemd-run` がアプリの引数の `${NAME}` を置き換える。`--scope` がないと、トークンと `Path=` が届かない。
+    - `Ok` は、前に付けたプログラムを起動できたという意味。アプリが見つからないことはわからない。
 - **プロセス：**
   - `Process::new("cmd").args(..).lines()` で、出力の行を `Signal<Vec<String>>` に流す。
   - `.on_exit(|status| ..)` と `.kill()` を持つ。
@@ -654,7 +687,7 @@ src/anti-webui-wayland-shell/
     - PipeWire を `libloading` で dlopen する。ビルドに C のライブラリは要らない。
     - 出力、入力、アプリごとの音、既定の機器。音量は WirePlumber と同じ三乗の目盛りで、ミュートと既定の切り替えもできる。
     - 音量は `channelVolumes` の Props の pod を手で組んで読み書きする。既定の機器は `default` メタデータの `default.configured.audio.*` に書く。
-    - カードの機器（`device.id` と `card.profile.device` を持つノード）の音量とミュートは、WirePlumber と同じく、デバイスが今使う Route の props から読み、そこへ書く（`save` 付き）。ノードの Props は Route と食い違うことがあり、たとえば Route が 0 のときにノードは 1.0 のままになる。Route はデバイスの params が変わるたびに全部読み直し、その後の core の sync が返った時点で置き換える。
+    - カードの機器（`device.id` と `card.profile.device` を持つノード）の音量とミュートは、WirePlumber と同じく、デバイスが今使う Route の props から読み、そこへ書く（`save` 付き）。ノードの Props は Route と食い違うことがあり、たとえば Route が 0 のときにノードは 1.0 のままになる。Route はデバイスの params で Route のフラグが変わるたびに全部読み直し、その後の core の sync が返った時点で置き換える。`set_volumes` と `set_balance` も同じ Route に書く。
     - PipeWire が再起動したときの繋ぎ直しは、まだない。
   - `apps()`（feature `apps`）：
     - .desktop を読み、ロケールの名前と表示の条件（`NoDisplay`、`OnlyShowIn` など、`TryExec`）に従う。inotify で追従する。
@@ -705,7 +738,7 @@ src/anti-webui-wayland-shell/
 - **L3 もできた。**
   - 共通：`dbus.rs`（zbus。2 本のバスを隠れたスレッド 1 本で回す、`while_owned` で相手が後から起きても埋まる）と、UI スレッドへイベントを渡す `listeners.rs`。
   - 機能（どれも feature。facade では `shell-<名前>`、全部は `shell-all`）：
-    - `network()`：接続状態、Wi-Fi のオンオフ、AP の一覧（SSID ごとに一番強いもの、強い順）、スキャン、接続、切断、有線。保存済みでない鍵つきの AP をパスワードなしでつなぐと `NetError::NeedsSecret`。保存済みでない Enterprise は `Unsupported`。
+    - `network()`：接続状態、Wi-Fi のオンオフ、AP の一覧（SSID ごとに一番強いもの、強い順）、スキャン、接続、切断、有線、機器とそのアドレス、保存済みの接続（接続、切断、削除、自動接続、設定の読み書き）、隠しネットワーク。保存済みでない鍵つきの AP をパスワードなしでつなぐと `NetError::NeedsSecret`。保存済みでない Enterprise は `Unsupported`。
     - `battery()`：表示用のまとめた電池、`devices()` でマウスなどの電池も。残り時間、電力、エネルギー、劣化具合（`health()`）、充電回数（`charge_cycles()`）も読める。後の 2 つは、表示用の電池にはないので、パソコン自身の電池から取る。
     - `power_profiles()`：新旧どちらの名前の power-profiles-daemon にも対応。
     - `bluetooth()`：アダプタと機器、電源、探索、接続、ペアリング、信頼、削除、機器の電池。

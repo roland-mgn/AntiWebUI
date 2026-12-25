@@ -8,10 +8,10 @@ use anti_webui_core::platform::{
     BorrowedFd, BufferEvent, BufferId, CursorIcon, DmabufFeedback, DmabufPlaneDesc, DragOffer,
     ImeState, PopupId, PopupParams, Presentation, SurfaceId, SyncPoints, TimelineId,
 };
+use anti_webui_core::time::{Duration, Instant};
 use anti_webui_core::window::ResizeEdge;
 use raw_window_handle::{RawDisplayHandle, RawWindowHandle};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
 /// A backend's context in its callbacks. Each backend has methods of these names; this only lets
 /// the code above them be written once.
@@ -25,6 +25,7 @@ pub(crate) trait Host {
     fn set_ime(&mut self, ime: Option<ImeState>);
     fn set_clipboard(&mut self, kind: ClipboardKind, text: String);
     fn request_paste(&mut self, kind: ClipboardKind);
+    fn request_paste_files(&mut self);
     /// Something another thread can call to wake up the event loop.
     fn waker(&self) -> Option<Arc<dyn Fn() + Send + Sync>>;
     fn set_title(&mut self, title: &str);
@@ -130,6 +131,9 @@ macro_rules! host_for {
             }
             fn request_paste(&mut self, kind: ClipboardKind) {
                 self.request_paste(kind)
+            }
+            fn request_paste_files(&mut self) {
+                self.request_paste_files()
             }
             fn waker(&self) -> Option<Arc<dyn Fn() + Send + Sync>> {
                 let waker = self.waker()?;

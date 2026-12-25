@@ -786,12 +786,29 @@ macro_rules! element_methods {
             self
         }
 
-        /// Takes files dropped here.
+        /// Takes files of the system dropped here, by their paths. In a browser there are none:
+        /// use [`on_files`](Self::on_files).
         pub fn on_drop_files(
             mut self,
             f: impl Fn(&[std::path::PathBuf], &DropEvent) + 'static,
         ) -> Self {
             self.cfg.drop.files(f);
+            self
+        }
+
+        /// Takes files however they come: dropped here, or pasted while the focus is here or in
+        /// something in here. A copied picture comes as a file too. It works the same in every
+        /// place this runs, browsers included, where files have no path. While files are over it,
+        /// [`drag_over`](Self::drag_over) and [`on_drag_hover`](Self::on_drag_hover) say so.
+        ///
+        /// Of nested ones the innermost takes them. With nothing focused, what is pasted goes to
+        /// the outermost one, the first if there are several. Text that is pasted goes to the input with the focus
+        /// as always. See `docs/design/43-files.md`.
+        pub fn on_files(
+            mut self,
+            f: impl Fn(&[crate::files::ReceivedFile], &crate::files::FilesFrom) + 'static,
+        ) -> Self {
+            self.cfg.drop.received(f);
             self
         }
 
