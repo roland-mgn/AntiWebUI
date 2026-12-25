@@ -73,7 +73,7 @@ pub fn fab_menu(
                 .flex()
                 .flex_col()
                 .items_end()
-                .gap(4.0)
+                .gap(4.0_f32)
                 .pointer_events_none()
                 .children(rows),
         )
@@ -121,8 +121,8 @@ fn menu_row(item: FabMenuItem, shown: When) -> Div {
                         .flex_row()
                         .flex_none()
                         .items_center()
-                        .gap(8.0)
-                        .px(24.0)
+                        .gap(8.0_f32)
+                        .px(24.0_f32)
                         .on_resized(move |w, _| natural.set(w))
                         .child(sized_icon(icon, 24.0))
                         .child(
@@ -174,12 +174,13 @@ fn toggle(symbol: &'static Symbol, checked: When) -> Div {
                 })
                 .child(plain.left(16.0).top(16.0).dyn_style(move |s| {
                     let v = t.get();
-                    s.rotate(90.0 * v).opacity(if v < 0.5 { 1.0 } else { 0.0 })
+                    s.rotate(90.0 * v)
+                        .opacity(if v < 0.5 { 1.0 } else { 0.0_f32 })
                 }))
                 .child(close.left(16.0).top(16.0).dyn_style(move |s| {
                     let v = t.get();
                     s.rotate(90.0 * v - 90.0)
-                        .opacity(if v < 0.5 { 0.0 } else { 1.0 })
+                        .opacity(if v < 0.5 { 0.0 } else { 1.0_f32 })
                 })),
         ),
     )

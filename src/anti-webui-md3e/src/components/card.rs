@@ -35,7 +35,10 @@ fn plain(kind: CardKind) -> Div {
             match kind {
                 CardKind::Filled => s.bg(c.surface_container_highest),
                 CardKind::Elevated => s.bg(c.surface_container_low),
-                CardKind::Outlined => s.bg(c.surface).border(1.0).border_color(c.outline_variant),
+                CardKind::Outlined => s
+                    .bg(c.surface)
+                    .border(1.0_f32)
+                    .border_color(c.outline_variant),
             }
         })
 }

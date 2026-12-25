@@ -12,7 +12,7 @@ fn field_look(s: Style, t: &Theme) -> Style {
 
 fn focused_look(s: Style, t: &Theme) -> Style {
     s.border_color(t.accent)
-        .outline(2.0)
+        .outline(2.0_f32)
         .outline_color(t.field_focus_ring)
 }
 
@@ -32,10 +32,10 @@ fn field_sheet(t: &Theme) -> Sheet {
 
 fn field_style(input: TextInput) -> TextInput {
     input
-        .px(8.0)
-        .py(5.0)
-        .rounded(6.0)
-        .border(1.0)
+        .px(8.0_f32)
+        .py(5.0_f32)
+        .rounded(6.0_f32)
+        .border(1.0_f32)
         .sheet(|| themed(field_sheet))
 }
 
@@ -67,8 +67,8 @@ fn field_box(focused: Signal<bool>) -> Div {
         .flex()
         .flex_row()
         .items_center()
-        .rounded(6.0)
-        .border(1.0)
+        .rounded(6.0_f32)
+        .border(1.0_f32)
         .sheet(move || {
             themed(if focused.get() {
                 focused_box_sheet
@@ -82,8 +82,8 @@ fn bare_input(focused: Signal<bool>) -> TextInput {
     text_input()
         .flex_1()
         .min_w(0.0)
-        .px(8.0)
-        .py(5.0)
+        .px(8.0_f32)
+        .py(5.0_f32)
         .on_focus_change(move |v| focused.set(v))
 }
 
@@ -164,7 +164,7 @@ pub fn number_field(value: Signal<f64>, min: f64, max: f64, step: f64) -> Div {
         inner_button(label)
             .flex_1()
             .w(18.0)
-            .text_size(8.0)
+            .text_size(8.0_f32)
             .on_click(move |_| go(up))
     };
     field_box(focused)
@@ -197,7 +197,7 @@ pub fn number_field(value: Signal<f64>, min: f64, max: f64, step: f64) -> Div {
                 .flex_col()
                 .self_stretch()
                 .flex_none()
-                .border_l(1.0)
+                .border_l(1.0_f32)
                 .dyn_style(|s| s.border_color(crate::theme().border))
                 .child(stepper("▲", true))
                 .child(stepper("▼", false)),
@@ -233,8 +233,8 @@ pub fn search_field(value: Signal<String>, placeholder: impl Into<String>) -> Di
                     .w(20.0)
                     .h(20.0)
                     .mr(4.0)
-                    .rounded(10.0)
-                    .text_size(14.0)
+                    .rounded(10.0_f32)
+                    .text_size(14.0_f32)
                     .on_click(move |_| {
                         value.set(String::new());
                         input.focus();

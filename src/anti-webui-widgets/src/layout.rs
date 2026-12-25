@@ -127,28 +127,33 @@ impl Crumb {
 /// The way to where one is.
 pub fn breadcrumb(items: Vec<Crumb>) -> Div {
     let count = items.len();
-    div().flex().flex_row().items_center().gap(6.0).children(
-        items
-            .into_iter()
-            .enumerate()
-            .map(|(i, item)| {
-                let view = match item.on_click {
-                    Some(f) => crate::link(item.label).on_click(move |_| f()),
-                    None => div().child(text(item.label)),
-                };
-                div()
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .gap(6.0)
-                    .child(view)
-                    .children(
-                        (i + 1 < count)
-                            .then(|| text("/").dyn_style(|s| s.text_color(theme().text_muted))),
-                    )
-            })
-            .collect::<Vec<_>>(),
-    )
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(6.0_f32)
+        .children(
+            items
+                .into_iter()
+                .enumerate()
+                .map(|(i, item)| {
+                    let view = match item.on_click {
+                        Some(f) => crate::link(item.label).on_click(move |_| f()),
+                        None => div().child(text(item.label)),
+                    };
+                    div()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .gap(6.0_f32)
+                        .child(view)
+                        .children(
+                            (i + 1 < count)
+                                .then(|| text("/").dyn_style(|s| s.text_color(theme().text_muted))),
+                        )
+                })
+                .collect::<Vec<_>>(),
+        )
 }
 
 /// The pages to show a button for: the first, the last, and those around the current one, with
@@ -205,9 +210,9 @@ fn page_button(label: String) -> Div {
         .justify_center()
         .min_w(28.0)
         .h(28.0)
-        .px(6.0)
-        .rounded(6.0)
-        .border(1.0)
+        .px(6.0_f32)
+        .rounded(6.0_f32)
+        .border(1.0_f32)
         .select_none()
         .focusable()
         .child(text(label))
@@ -224,7 +229,7 @@ pub fn pagination(page: Signal<usize>, count: impl Fn() -> usize + 'static) -> D
         .flex()
         .flex_row()
         .items_center()
-        .gap(2.0)
+        .gap(2.0_f32)
         .child(
             page_button("‹".to_owned())
                 .sheet(|| themed(page_sheet))

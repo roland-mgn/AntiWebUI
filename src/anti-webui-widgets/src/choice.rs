@@ -10,8 +10,8 @@ use anti_webui_core::view::TextSource;
 use std::rc::Rc;
 
 fn row_sheet(t: &Theme) -> Sheet {
-    Sheet::new(|s| s.cursor(CursorIcon::Pointer).rounded(4.0))
-        .focus_visible(|s| focus_ring(s, t).outline_offset(2.0))
+    Sheet::new(|s| s.cursor(CursorIcon::Pointer).rounded(4.0_f32))
+        .focus_visible(|s| focus_ring(s, t).outline_offset(2.0_f32))
         .disabled(|s| s.text_color(t.text_disabled).cursor(CursorIcon::Default))
 }
 
@@ -20,7 +20,7 @@ fn row() -> Div {
         .flex()
         .flex_row()
         .items_center()
-        .gap(8.0)
+        .gap(8.0_f32)
         .select_none()
         .sheet(|| themed(row_sheet))
 }
@@ -145,12 +145,12 @@ fn check_box(s: CheckboxState) -> Div {
         .flex_none()
         .w(16.0)
         .h(16.0)
-        .rounded(4.0)
-        .border(1.0)
+        .rounded(4.0_f32)
+        .border(1.0_f32)
         .flex()
         .items_center()
         .justify_center()
-        .text_size(12.0)
+        .text_size(12.0_f32)
         .font_weight(FontWeight::BOLD)
         .sheet(move || {
             themed(if s.state() == CheckState::Off {
@@ -177,7 +177,7 @@ fn check_box(s: CheckboxState) -> Div {
                 div()
                     .w(8.0)
                     .h(2.0)
-                    .rounded(1.0)
+                    .rounded(1.0_f32)
                     .dyn_style(|s| s.bg(crate::theme().on_accent))
             },
         ))
@@ -342,8 +342,8 @@ fn radio_circle(on: impl Fn() -> bool + 'static) -> Div {
         .flex_none()
         .w(16.0)
         .h(16.0)
-        .rounded(8.0)
-        .border(1.0)
+        .rounded(8.0_f32)
+        .border(1.0_f32)
         .flex()
         .items_center()
         .justify_center()
@@ -354,7 +354,7 @@ fn radio_dot(on: impl Fn() -> bool + 'static) -> Div {
     div()
         .w(6.0)
         .h(6.0)
-        .rounded(3.0)
+        .rounded(3.0_f32)
         .transition_of([Prop::Background], QUICK)
         .dyn_style(move |s| {
             s.bg(if on() {
@@ -414,8 +414,10 @@ pub fn radio_with<T: Clone + PartialEq + 'static>(
 }
 
 fn ringed_row_sheet(t: &Theme) -> Sheet {
-    Sheet::new(|s| focus_ring(s.cursor(CursorIcon::Pointer).rounded(4.0), t).outline_offset(2.0))
-        .disabled(|s| s.text_color(t.text_disabled).cursor(CursorIcon::Default))
+    Sheet::new(|s| {
+        focus_ring(s.cursor(CursorIcon::Pointer).rounded(4.0_f32), t).outline_offset(2.0_f32)
+    })
+    .disabled(|s| s.text_color(t.text_disabled).cursor(CursorIcon::Default))
 }
 
 /// What the look of a group of radio buttons gets to see. Reading it tracks it.
@@ -475,7 +477,7 @@ pub fn radio_group<T: Clone + PartialEq + 'static>(
         div()
             .flex()
             .flex_col()
-            .gap(6.0)
+            .gap(6.0_f32)
             .children(names.into_iter().enumerate().map(|(i, name)| {
                 let row = row()
                     .sheet(move || {
@@ -537,7 +539,7 @@ fn switch_off_sheet(t: &Theme) -> Sheet {
     Sheet::new(|s| {
         smooth(s)
             .bg(t.border_strong)
-            .rounded(10.0)
+            .rounded(10.0_f32)
             .cursor(CursorIcon::Pointer)
     })
     .hover(|s| s.bg(t.text_muted))
@@ -549,7 +551,7 @@ fn switch_on_sheet(t: &Theme) -> Sheet {
     Sheet::new(|s| {
         smooth(s)
             .bg(t.success)
-            .rounded(10.0)
+            .rounded(10.0_f32)
             .cursor(CursorIcon::Pointer)
     })
     .focus_visible(|s| focus_ring(s, t))
@@ -653,14 +655,14 @@ fn standard_switch(s: SwitchState, parts: SwitchParts) -> Div {
         .flex_none()
         .w(16.0)
         .h(16.0)
-        .rounded(8.0)
+        .rounded(8.0_f32)
         .bg(Color::WHITE)
         .shadow_sm();
     let track = div()
         .flex_none()
         .w(36.0)
         .h(20.0)
-        .p(2.0)
+        .p(2.0_f32)
         .flex()
         .flex_row()
         .items_center()

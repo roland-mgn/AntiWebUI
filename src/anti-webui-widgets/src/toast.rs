@@ -220,13 +220,13 @@ fn view(id: u64, toast: Toast) -> Div {
         .flex()
         .flex_row()
         .items_center()
-        .gap(12.0)
+        .gap(12.0_f32)
         .min_w(240.0)
         .max_w(420.0)
-        .px(12.0)
-        .py(8.0)
-        .rounded(8.0)
-        .border(1.0)
+        .px(12.0_f32)
+        .py(8.0_f32)
+        .rounded(8.0_f32)
+        .border(1.0_f32)
         .pointer_events_auto()
         .sheet(|| themed(toast_sheet))
         .children((tone != Tone::Neutral).then(|| {
@@ -234,7 +234,7 @@ fn view(id: u64, toast: Toast) -> Div {
                 .flex_none()
                 .w(4.0)
                 .self_stretch()
-                .rounded(2.0)
+                .rounded(2.0_f32)
                 .dyn_style(move |s| {
                     let t = theme();
                     s.bg(tone.colors(&t).1)
@@ -245,8 +245,8 @@ fn view(id: u64, toast: Toast) -> Div {
         .child(
             crate::quiet_button("×")
                 .flex_none()
-                .px(6.0)
-                .py(0.0)
+                .px(6.0_f32)
+                .py(0.0_f32)
                 .on_click(move |_| close(id)),
         );
     queue().messages.timed(id, lasts, el)
@@ -275,7 +275,7 @@ pub fn toast_host_with(look: impl Fn(u64, Toast) -> Div + 'static) -> Show {
                     .flex()
                     .flex_col()
                     .items_end()
-                    .gap(8.0)
+                    .gap(8.0_f32)
                     .pointer_events_none()
                     .child(
                         for_each(
@@ -283,8 +283,8 @@ pub fn toast_host_with(look: impl Fn(u64, Toast) -> Div + 'static) -> Show {
                             |(id, _)| *id,
                             move |(id, toast)| look(id, toast),
                         )
-                        .enter(|s| s.opacity(0.0).translate_y(8.0))
-                        .exit(|s| s.opacity(0.0))
+                        .enter(|s| s.opacity(0.0_f32).translate_y(8.0_f32))
+                        .exit(|s| s.opacity(0.0_f32))
                         .moves(QUICK)
                         .transition(QUICK),
                     ),

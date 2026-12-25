@@ -220,7 +220,7 @@ fn body(
         div()
             .flex()
             .flex_col()
-            .gap(2.0)
+            .gap(2.0_f32)
             .transform_origin(origin.0, origin.1)
             .dyn_style(move |s| s.opacity(fade.get().clamp(0.0, 1.0)).scale(size.get()))
             .children(
@@ -265,8 +265,8 @@ fn group(
     let mut node = div()
         .flex()
         .flex_col()
-        .gap(2.0)
-        .py(2.0)
+        .gap(2.0_f32)
+        .py(2.0_f32)
         .min_w(112.0)
         .shadows(elevation_shadows(2.0))
         .dyn_style(move |s| {
@@ -431,7 +431,7 @@ fn item_view(m: MenuState, item: MenuItem, corners: Corners, vibrant: bool, at: 
                 .min_h(size.item_height)
                 .max_w(280.0)
                 .px(size.item_pad)
-                .py(if supporting.is_some() { 6.0 } else { 0.0 })
+                .py(if supporting.is_some() { 6.0 } else { 0.0_f32 })
                 .select_none()
                 .dyn_style(move |s| {
                     let [a, b, c, d] = radii.map(|r| r.get());
@@ -454,7 +454,7 @@ fn item_view(m: MenuState, item: MenuItem, corners: Corners, vibrant: bool, at: 
                     div()
                         .flex()
                         .flex_col()
-                        .flex_grow(1.0)
+                        .flex_grow(1.0_f32)
                         .child(size.label.apply(div().child(text(label))))
                         .children(
                             supporting

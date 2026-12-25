@@ -125,8 +125,8 @@ pub fn styled_dialog<V: IntoView>(
                 .min_w(280.0)
                 .max_w(560.0)
                 .max_h(pct(100.0))
-                .rounded(12.0)
-                .border(1.0)
+                .rounded(12.0_f32)
+                .border(1.0_f32)
                 .sheet(|| themed(surface_sheet))
                 .dyn_style(move |s| {
                     let v = shown.get().clamp(0.0, 1.0);
@@ -144,7 +144,7 @@ pub fn styled_dialog<V: IntoView>(
                     .flex()
                     .items_center()
                     .justify_center()
-                    .p(24.0)
+                    .p(24.0_f32)
                     .child(m.surface(surface)),
             )
         }
@@ -215,16 +215,16 @@ pub fn alert_dialog(
         div()
             .flex()
             .flex_col()
-            .gap(12.0)
-            .p(20.0)
-            .child(crate::heading(title.clone()).text_size(16.0))
+            .gap(12.0_f32)
+            .p(20.0_f32)
+            .child(crate::heading(title.clone()).text_size(16.0_f32))
             .child(text(body.clone()))
             .child(
                 div()
                     .flex()
                     .flex_row()
                     .justify_end()
-                    .gap(8.0)
+                    .gap(8.0_f32)
                     .mt(4.0)
                     .children(actions()),
             )

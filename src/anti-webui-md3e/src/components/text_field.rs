@@ -402,7 +402,7 @@ fn build(
             Some(label) => a.label(label.clone()),
             None => a,
         })
-        .flex_grow(1.0)
+        .flex_grow(1.0_f32)
         .flex_basis(0.0)
         .min_w(0.0)
         .pt(input_top)
@@ -447,7 +447,7 @@ fn build(
         .relative()
         .flex()
         .flex_row()
-        .flex_grow(1.0)
+        .flex_grow(1.0_f32)
         .flex_basis(0.0)
         .min_w(0.0)
         .ml(start_space)
@@ -515,9 +515,9 @@ fn build(
         .cursor(CursorIcon::Text)
         .dyn_style(move |s| {
             let s = if outlined {
-                s.rounded(4.0)
+                s.rounded(4.0_f32)
             } else {
-                s.rounded_t(4.0)
+                s.rounded_t(4.0_f32)
                     .bg(color_scheme().surface_container_highest)
             };
             if field_off() {
@@ -583,7 +583,7 @@ fn build(
     let below = supporting.map(|line| {
         let side = colors.clone();
         TextStyle::BODY_SMALL
-            .apply(div().px(m.pad).pt(4.0).child(text(move || line())))
+            .apply(div().px(m.pad).pt(4.0_f32).child(text(move || line())))
             .dyn_style(move |s| s.text_color(side().supporting))
     });
     div()

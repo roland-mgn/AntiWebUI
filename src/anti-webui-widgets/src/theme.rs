@@ -193,8 +193,8 @@ pub(crate) fn smooth(s: Style) -> Style {
 
 /// What is around a control that has the focus from the keyboard, in the theme's colors.
 pub fn focus_ring(s: Style, t: &Theme) -> Style {
-    s.outline(2.0)
-        .outline_offset(1.0)
+    s.outline(2.0_f32)
+        .outline_offset(1.0_f32)
         .outline_color(t.focus_ring)
 }
 

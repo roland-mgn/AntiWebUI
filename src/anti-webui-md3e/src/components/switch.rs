@@ -202,7 +202,7 @@ fn look(state: SwitchState, style: SwitchStyle) -> Div {
                         if on == shown_when_on {
                             s
                         } else {
-                            s.opacity(0.0)
+                            s.opacity(0.0_f32)
                         }
                     })
             })

@@ -193,10 +193,10 @@ pub fn styled_tooltip(target: Div, label: impl Into<String>, parts: TooltipParts
         move || {
             let bubble = div()
                 .max_w(280.0)
-                .px(8.0)
-                .py(4.0)
-                .rounded(4.0)
-                .text_size(12.0)
+                .px(8.0_f32)
+                .py(4.0_f32)
+                .rounded(4.0_f32)
+                .text_size(12.0_f32)
                 .sheet(|| themed(tip_sheet))
                 .dyn_style(move |s| s.opacity(shown.get().clamp(0.0, 1.0)))
                 .child(text(label.clone()));

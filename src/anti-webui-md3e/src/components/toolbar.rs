@@ -61,7 +61,7 @@ fn pill(items: Vec<Div>, vibrant: bool, vertical: bool, e: Animated<f32>, level:
         .flex()
         .flex_none()
         .items_center()
-        .gap(4.0)
+        .gap(4.0_f32)
         .p(PADDING)
         .on_resized(move |w, h| natural.set(if vertical { h } else { w }))
         .children(items);
@@ -91,7 +91,7 @@ fn pill(items: Vec<Div>, vibrant: bool, vertical: bool, e: Animated<f32>, level:
             };
             // Until it knows how long it is, it takes what it needs.
             if natural.get() <= 0.0 {
-                s.opacity(0.0)
+                s.opacity(0.0_f32)
             } else {
                 s
             }

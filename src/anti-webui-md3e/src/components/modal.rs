@@ -149,14 +149,14 @@ pub fn dialog(
             .flex()
             .items_center()
             .justify_center()
-            .p(24.0)
+            .p(24.0_f32)
             .child(
                 div()
                     .flex()
                     .flex_col()
                     .min_w(280.0)
                     .max_w(560.0)
-                    .rounded(28.0)
+                    .rounded(28.0_f32)
                     .pointer_events_auto()
                     .dyn_style(move |s| {
                         let c = color_scheme();
@@ -188,7 +188,7 @@ pub fn alert_dialog(
         div()
             .flex()
             .flex_col()
-            .p(24.0)
+            .p(24.0_f32)
             .children(icon.map(|symbol| {
                 sized_icon(symbol, 24.0)
                     .self_center()
@@ -210,7 +210,7 @@ pub fn alert_dialog(
                     .flex()
                     .flex_row()
                     .justify_end()
-                    .gap(8.0)
+                    .gap(8.0_f32)
                     .children(dismiss.map(|f| f()))
                     .children(confirm.map(|f| f())),
             )
@@ -246,7 +246,7 @@ pub fn bottom_sheet(
                     .mb(-BELOW)
                     .pb(BELOW)
                     .max_h(pct(90.0))
-                    .rounded_t(28.0)
+                    .rounded_t(28.0_f32)
                     .pointer_events_auto()
                     .on_resized(move |_, h| height.set(h - BELOW))
                     .dyn_style(move |s| {
@@ -259,7 +259,7 @@ pub fn bottom_sheet(
                         div()
                             .flex()
                             .justify_center()
-                            .py(22.0)
+                            .py(22.0_f32)
                             .cursor(CursorIcon::Grab)
                             .on_grab(move |g| match g.phase {
                                 GrabPhase::Start => {}
@@ -282,7 +282,7 @@ pub fn bottom_sheet(
                                 div()
                                     .w(32.0)
                                     .h(4.0)
-                                    .rounded(2.0)
+                                    .rounded(2.0_f32)
                                     .dyn_style(|s| s.bg(color_scheme().on_surface_variant)),
                             ),
                     )

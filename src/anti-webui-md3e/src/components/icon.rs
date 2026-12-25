@@ -43,7 +43,7 @@ pub fn sized_icon(symbol: &'static Symbol, size: f32) -> Div {
         .text_size(size)
         .line_height(LineHeight::Relative(1.0))
         .font_weight(FontWeight::NORMAL)
-        .letter_spacing(0.0)
+        .letter_spacing(0.0_f32)
         .text_align(TextAlign::Center)
         .select_none();
     // What the text around it has doesn't mean anything for a picture.

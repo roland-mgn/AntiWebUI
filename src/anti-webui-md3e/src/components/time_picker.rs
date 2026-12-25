@@ -381,7 +381,7 @@ pub fn time_picker(
                     checked: Some(on),
                 })
                 .w(52.0)
-                .flex_grow(1.0)
+                .flex_grow(1.0_f32)
                 .on_click(move |_| {
                     let (hour, minute) = untrack(|| time());
                     let hour = hour % 12 + if is_pm { 12 } else { 0 };
@@ -396,7 +396,7 @@ pub fn time_picker(
             .flex_none()
             .h(80.0)
             .ml(12.0)
-            .gap(4.0)
+            .gap(4.0_f32)
             .child(period_button("AM", false))
             .child(period_button("PM", true))
     });
@@ -448,9 +448,9 @@ pub fn time_picker_dialog(
         div()
             .flex()
             .flex_col()
-            .px(24.0)
-            .pt(24.0)
-            .pb(24.0)
+            .px(24.0_f32)
+            .pt(24.0_f32)
+            .pb(24.0_f32)
             .child(
                 TextStyle::LABEL_MEDIUM
                     .apply(div().mb(20.0).child(text("Select time")))
@@ -462,8 +462,8 @@ pub fn time_picker_dialog(
                     .flex()
                     .flex_row()
                     .justify_end()
-                    .gap(8.0)
-                    .pt(24.0)
+                    .gap(8.0_f32)
+                    .pt(24.0_f32)
                     .children(buttons()),
             )
     })

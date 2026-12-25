@@ -364,11 +364,11 @@ fn look(state: SliderState, style: SliderStyle) -> Div {
                             .flex_none()
                             .min_w(40.0)
                             .h(bubble_height)
-                            .px(8.0)
+                            .px(8.0_f32)
                             .flex()
                             .items_center()
                             .justify_center()
-                            .rounded(4.0)
+                            .rounded(4.0_f32)
                             .transform_origin(0.5, 1.0)
                             .dyn_style(move |s| {
                                 let c = color_scheme();

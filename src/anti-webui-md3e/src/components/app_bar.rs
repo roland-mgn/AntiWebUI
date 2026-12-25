@@ -189,7 +189,7 @@ pub fn top_app_bar_over(bar: TopAppBar, scroll: AppBarScroll, content: Div) -> D
         .overflow_hidden()
         .child(
             content
-                .flex_grow(1.0)
+                .flex_grow(1.0_f32)
                 .overflow_y_scroll()
                 .pt(open)
                 .on_scrolled(scrolled),
@@ -255,7 +255,8 @@ fn bar_view(bar: TopAppBar, offset: Signal<f32>, overlapped: Signal<bool>) -> Di
                 if centered {
                     s.items_center()
                 } else {
-                    s.items_start().pl(if has_navigation { 60.0 } else { 16.0 })
+                    s.items_start()
+                        .pl(if has_navigation { 60.0 } else { 16.0_f32 })
                 }
             })
             .child(
@@ -277,7 +278,7 @@ fn bar_view(bar: TopAppBar, offset: Signal<f32>, overlapped: Signal<bool>) -> Di
         .items_center()
         .justify_between()
         .h(COLLAPSED)
-        .px(4.0)
+        .px(4.0_f32)
         .child(small_title)
         .child(
             div()
@@ -302,7 +303,7 @@ fn bar_view(bar: TopAppBar, offset: Signal<f32>, overlapped: Signal<bool>) -> Di
             .flex_none()
             .justify_end()
             .overflow_hidden()
-            .px(16.0)
+            .px(16.0_f32)
             .dyn_style(move |s| {
                 let s = s.h((limit - offset.get()).max(0.0)).opacity(1.0 - f());
                 if centered {
@@ -349,8 +350,8 @@ pub fn bottom_app_bar(actions: Vec<Div>, fab: Option<Div>) -> Div {
         .items_center()
         .justify_between()
         .h(80.0)
-        .pl(4.0)
-        .pr(12.0)
+        .pl(4.0_f32)
+        .pr(12.0_f32)
         .dyn_style(|s| {
             let c = color_scheme();
             s.bg(c.surface_container).text_color(c.on_surface)
@@ -374,7 +375,7 @@ pub fn flexible_bottom_app_bar(items: Vec<Div>, hidden: impl Fn() -> bool + 'sta
         .items_center()
         .justify_between()
         .overflow_hidden()
-        .px(16.0)
+        .px(16.0_f32)
         .dyn_style(move |s| {
             let c = color_scheme();
             s.h(height.get().max(0.0))

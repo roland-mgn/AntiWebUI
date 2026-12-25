@@ -435,8 +435,8 @@ pub(super) fn halo(ink: &Ink, diameter: f32) -> Div {
 /// from its style.
 pub(super) fn focus_ring(s: Style, focused: bool, c: &ColorScheme) -> Style {
     if focused {
-        s.outline(3.0)
-            .outline_offset(2.0)
+        s.outline(3.0_f32)
+            .outline_offset(2.0_f32)
             .outline_color(c.secondary)
     } else {
         s

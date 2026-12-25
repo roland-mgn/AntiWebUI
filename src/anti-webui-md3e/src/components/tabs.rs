@@ -165,7 +165,7 @@ fn look(labels: Vec<Tab>, state: TabsState, style: TabsStyle) -> Div {
             if scrollable {
                 node.flex_none().min_w(SCROLLABLE_MIN)
             } else {
-                node.flex_grow(1.0).flex_basis(0.0)
+                node.flex_grow(1.0_f32).flex_basis(0.0)
             }
         })
         .collect();
@@ -182,7 +182,7 @@ fn look(labels: Vec<Tab>, state: TabsState, style: TabsStyle) -> Div {
             .left(indicator_x.get())
             .w(indicator_w.get().max(0.0))
             .bg(color_scheme().primary);
-        if secondary { s } else { s.rounded_t(3.0) }
+        if secondary { s } else { s.rounded_t(3.0_f32) }
     });
     let row = div()
         .relative()
@@ -274,7 +274,7 @@ fn one_tab(
         .flex_col()
         .flex_none()
         .items_center()
-        .gap(if tab.icon.is_some() { 2.0 } else { 0.0 })
+        .gap(if tab.icon.is_some() { 2.0 } else { 0.0_f32 })
         .on_resized(move |w, _| content_width.set(w))
         .children(tab.icon.map(|symbol| filling_icon(symbol, icon, Some(on))))
         .children(tab.label.map(|label| label_style.apply(text(label))));
@@ -285,7 +285,7 @@ fn one_tab(
                 .items_center()
                 .justify_center()
                 .h(height)
-                .px(16.0)
+                .px(16.0_f32)
                 .cursor(CursorIcon::Pointer)
                 .dyn_style(move |s| {
                     focus_ring(s.text_color(in_color.get()), focused.get(), &color_scheme())

@@ -65,7 +65,7 @@ fn pill_row(
     let mut input = TextStyle::BODY_LARGE
         .apply(text_input())
         .value(value)
-        .flex_grow(1.0)
+        .flex_grow(1.0_f32)
         .flex_basis(0.0)
         .min_w(0.0)
         .bg(Color::TRANSPARENT)
@@ -104,7 +104,7 @@ fn pill_row(
     let clear = move |s: Style| {
         let s = s.text_color(color_scheme().on_surface_variant);
         if hint() {
-            s.opacity(0.0).pointer_events_none()
+            s.opacity(0.0_f32).pointer_events_none()
         } else {
             s.cursor(CursorIcon::Pointer)
         }
@@ -120,7 +120,7 @@ fn pill_row(
             div()
                 .relative()
                 .flex()
-                .flex_grow(1.0)
+                .flex_grow(1.0_f32)
                 .flex_basis(0.0)
                 .min_w(0.0)
                 .items_center()
@@ -133,7 +133,7 @@ fn pill_row(
                         .pointer_events_none()
                         .dyn_style(move |s| {
                             let s = s.text_color(color_scheme().on_surface_variant);
-                            if hint() { s } else { s.opacity(0.0) }
+                            if hint() { s } else { s.opacity(0.0_f32) }
                         }),
                 ),
         )
@@ -294,7 +294,7 @@ pub fn search_bar(
                             )
                             .child(
                                 div()
-                                    .flex_grow(1.0)
+                                    .flex_grow(1.0_f32)
                                     .flex_basis(0.0)
                                     .min_h(0.0)
                                     .overflow_y_scroll()

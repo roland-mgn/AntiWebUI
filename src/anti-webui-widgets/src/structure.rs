@@ -43,7 +43,7 @@ fn current_tab_sheet(t: &Theme) -> Sheet {
 fn ringed_tab_sheet(t: &Theme) -> Sheet {
     Sheet::new(|s| {
         focus_ring(crate::theme::smooth(s), t)
-            .rounded(4.0)
+            .rounded(4.0_f32)
             .text_color(t.text)
             .border_color(t.accent)
             .cursor(CursorIcon::Pointer)
@@ -143,9 +143,9 @@ pub fn styled_tabs(selected: impl Into<Binding<usize>>, items: Vec<Tab>, parts: 
             .map(|(i, item)| {
                 let head = div()
                     .flex_none()
-                    .px(12.0)
-                    .py(6.0)
-                    .border_b(2.0)
+                    .px(12.0_f32)
+                    .py(6.0_f32)
+                    .border_b(2.0_f32)
                     .select_none()
                     .sheet(move || {
                         themed(if !s.is_selected(i) {
@@ -168,7 +168,7 @@ pub fn styled_tabs(selected: impl Into<Binding<usize>>, items: Vec<Tab>, parts: 
             .flex()
             .flex_row()
             .flex_none()
-            .border_b(1.0)
+            .border_b(1.0_f32)
             .dyn_style(|s| s.border_color(theme().border))
             .children(heads);
         match &parts.row {
@@ -234,7 +234,7 @@ fn head_sheet(t: &Theme) -> Sheet {
     Sheet::new(|s| s.cursor(CursorIcon::Pointer).text_color(t.text))
         .hover(|s| s.bg(t.hover))
         .active(|s| s.bg(t.pressed))
-        .focus_visible(|s| focus_ring(s, t).rounded(4.0))
+        .focus_visible(|s| focus_ring(s, t).rounded(4.0_f32))
         .disabled(|s| s.text_color(t.text_disabled).cursor(CursorIcon::Default))
 }
 
@@ -284,10 +284,10 @@ fn disclosure_of(
                 .flex()
                 .flex_row()
                 .items_center()
-                .gap(6.0)
-                .px(6.0)
-                .py(5.0)
-                .rounded(4.0)
+                .gap(6.0_f32)
+                .px(6.0_f32)
+                .py(5.0_f32)
+                .rounded(4.0_f32)
                 .select_none()
                 .font_weight(FontWeight::MEDIUM)
                 .focusable()
@@ -295,9 +295,9 @@ fn disclosure_of(
                 .on_click(move |_| press())
                 .child(
                     text("▸")
-                        .text_size(14.0)
+                        .text_size(14.0_f32)
                         .transition_of([Prop::Rotate], QUICK)
-                        .dyn_style(move |s| s.rotate(if open.get() { 90.0 } else { 0.0 })),
+                        .dyn_style(move |s| s.rotate(if open.get() { 90.0 } else { 0.0_f32 })),
                 )
                 .child(text(title)),
         )
@@ -318,9 +318,9 @@ fn disclosure_of(
                             .flex()
                             .flex_col()
                             .flex_none()
-                            .pl(24.0)
-                            .pr(6.0)
-                            .py(6.0)
+                            .pl(24.0_f32)
+                            .pr(6.0_f32)
+                            .py(6.0_f32)
                             .on_resized(move |_, h| measured.set_if_changed(Some(h)))
                             .child(content())
                     }
@@ -331,7 +331,7 @@ fn disclosure_of(
 /// Parts of which one is open at a time. Each has a title and what is under it.
 pub fn accordion(items: Vec<(String, Rc<dyn Fn() -> View>)>) -> Div {
     let current = signal(None::<usize>);
-    div().flex().flex_col().gap(2.0).children(
+    div().flex().flex_col().gap(2.0_f32).children(
         items
             .into_iter()
             .enumerate()
@@ -357,10 +357,10 @@ pub fn toolbar() -> Div {
         .flex_row()
         .flex_none()
         .items_center()
-        .gap(2.0)
-        .px(4.0)
-        .py(4.0)
-        .border_b(1.0)
+        .gap(2.0_f32)
+        .px(4.0_f32)
+        .py(4.0_f32)
+        .border_b(1.0_f32)
         .dyn_style(|s| s.border_color(theme().border))
 }
 

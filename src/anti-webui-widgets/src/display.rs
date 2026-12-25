@@ -17,22 +17,22 @@ pub fn card() -> Div {
     div()
         .flex()
         .flex_col()
-        .gap(12.0)
-        .p(16.0)
-        .rounded(8.0)
-        .border(1.0)
+        .gap(12.0_f32)
+        .p(16.0_f32)
+        .rounded(8.0_f32)
+        .border(1.0_f32)
         .sheet(|| themed(card_sheet))
 }
 
 pub fn heading(label: impl IntoTextSource) -> Text {
     text(label)
-        .text_size(20.0)
+        .text_size(20.0_f32)
         .font_weight(FontWeight::SEMIBOLD)
 }
 
 pub fn label(label: impl IntoTextSource) -> Text {
     text(label)
-        .text_size(12.0)
+        .text_size(12.0_f32)
         .dyn_style(|s| s.text_color(theme().text_muted))
 }
 
@@ -48,7 +48,7 @@ pub fn divider() -> Div {
 fn link_sheet(t: &Theme) -> Sheet {
     Sheet::new(|s| s.text_color(t.accent_text).cursor(CursorIcon::Pointer))
         .hover(|s| s.underline())
-        .focus_visible(|s| crate::theme::focus_ring(s, t).rounded(2.0))
+        .focus_visible(|s| crate::theme::focus_ring(s, t).rounded(2.0_f32))
         .disabled(|s| s.text_color(t.text_disabled).cursor(CursorIcon::Default))
         .accent_text()
 }
@@ -96,11 +96,11 @@ pub fn toned_badge(label: impl IntoTextSource, tone: Tone) -> Div {
     div()
         .flex()
         .items_center()
-        .px(8.0)
-        .py(1.0)
-        .rounded(999.0)
-        .border(1.0)
-        .text_size(12.0)
+        .px(8.0_f32)
+        .py(1.0_f32)
+        .rounded(999.0_f32)
+        .border(1.0_f32)
+        .text_size(12.0_f32)
         .font_weight(FontWeight::MEDIUM)
         .select_none()
         .sheet(move || {
@@ -135,7 +135,7 @@ fn track() -> Div {
         .relative()
         .h(6.0)
         .min_w(40.0)
-        .rounded(3.0)
+        .rounded(3.0_f32)
         .overflow_clip()
         .sheet(|| themed(track_sheet))
 }
@@ -152,7 +152,7 @@ pub fn progress_bar(value: impl Fn() -> f32 + 'static) -> Div {
         .child(
             div()
                 .h_full()
-                .rounded(3.0)
+                .rounded(3.0_f32)
                 .sheet(|| themed(bar_sheet))
                 .transition_of([Prop::Width], Transition::ms(200).ease_out())
                 .dyn_style(move |s| s.w(pct(value().clamp(0.0, 1.0) * 100.0))),
@@ -169,7 +169,7 @@ pub fn indeterminate_progress_bar() -> Div {
             .top(0.0)
             .bottom(0.0)
             .w(pct(WIDTH))
-            .rounded(3.0)
+            .rounded(3.0_f32)
             .sheet(|| themed(bar_sheet))
             .dyn_style(move |s| {
                 let t = (time.get() / 1.4).fract();

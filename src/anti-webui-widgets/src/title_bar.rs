@@ -113,7 +113,7 @@ fn glyph(button: TitleBarButton, maximized: bool, color: Color) -> Div {
             .top(y)
             .w(size)
             .h(size)
-            .border(1.0)
+            .border(1.0_f32)
             .border_color(color)
     };
     match button {
@@ -123,8 +123,8 @@ fn glyph(button: TitleBarButton, maximized: bool, color: Color) -> Div {
             .child(square(2.0, 0.0, 8.0))
             .child(square(0.0, 2.0, 8.0)),
         TitleBarButton::Close => frame
-            .child(line(13.0, -1.5, 4.5).rotate(45.0))
-            .child(line(13.0, -1.5, 4.5).rotate(-45.0)),
+            .child(line(13.0, -1.5, 4.5).rotate(45.0_f32))
+            .child(line(13.0, -1.5, 4.5).rotate(-45.0_f32)),
     }
 }
 
@@ -156,8 +156,8 @@ pub fn styled_title_bar(title: impl IntoTextSource, parts: TitleBarParts) -> Sho
             div()
                 .flex_1()
                 .min_w(0.0)
-                .px(12.0)
-                .text_size(13.0)
+                .px(12.0_f32)
+                .text_size(13.0_f32)
                 .font_weight(FontWeight::MEDIUM)
                 .overflow_hidden()
                 .whitespace_nowrap()
@@ -205,10 +205,16 @@ pub fn styled_title_bar(title: impl IntoTextSource, parts: TitleBarParts) -> Sho
             .items_center()
             .h(34.0)
             .flex_none()
-            .border_b(1.0)
+            .border_b(1.0_f32)
             .select_none()
             .sheet(|| themed(bar_sheet))
-            .dyn_style(move |s| if state.active() { s } else { s.opacity(0.75) })
+            .dyn_style(move |s| {
+                if state.active() {
+                    s
+                } else {
+                    s.opacity(0.75_f32)
+                }
+            })
             .child(label)
             .children(buttons);
         match &parts.bar {

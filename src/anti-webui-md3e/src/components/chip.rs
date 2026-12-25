@@ -229,12 +229,12 @@ fn build(kind: Kind, label: impl IntoTextSource, style: ChipStyle, selected: Opt
     } else if kind == Kind::Input {
         12.0
     } else {
-        16.0
+        16.0_f32
     };
     let gap = if morphs { 4.0 } else { 8.0 };
 
     let chip = match icon {
-        Some(symbol) => chip.pl(8.0).child(
+        Some(symbol) => chip.pl(8.0_f32).child(
             filling_icon(symbol, ICON, selected.clone().filter(|_| morphs))
                 .mr(gap)
                 .dyn_style(tint(2, is_on.clone(), is_off.clone())),

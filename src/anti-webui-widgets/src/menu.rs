@@ -640,10 +640,10 @@ fn row_frame(s: MenuState, i: usize) -> Div {
         .flex()
         .flex_row()
         .items_center()
-        .gap(6.0)
+        .gap(6.0_f32)
         .min_h(26.0)
-        .px(8.0)
-        .rounded(4.0)
+        .px(8.0_f32)
+        .rounded(4.0_f32)
         .sheet(move || {
             themed(if s.is_lit(i) {
                 lit_row_sheet
@@ -689,9 +689,9 @@ fn standard(
                 .min_w(160.0)
                 .max_w(360.0)
                 .max_h(480.0)
-                .p(4.0)
-                .rounded(8.0)
-                .border(1.0)
+                .p(4.0_f32)
+                .rounded(8.0_f32)
+                .border(1.0_f32)
                 .shadow_lg()
                 .overflow_y_scroll()
                 .sheet(|| themed(surface_sheet))
@@ -726,9 +726,9 @@ fn standard_row(s: MenuState, i: usize, entry: &MenuEntry, parts: &MenuParts) ->
                     None => a,
                 })
                 .child(check_slot(item.checked.clone()))
-                .child(div().flex_1().pr(16.0).child(text(item.label.clone())))
+                .child(div().flex_1().pr(16.0_f32).child(text(item.label.clone())))
                 .children(item.shortcut.clone().map(|keys| {
-                    text(keys).text_size(12.0).dyn_style(move |st| {
+                    text(keys).text_size(12.0_f32).dyn_style(move |st| {
                         if s.is_lit(i) {
                             st
                         } else {
@@ -745,11 +745,11 @@ fn standard_row(s: MenuState, i: usize, entry: &MenuEntry, parts: &MenuParts) ->
         MenuEntry::Submenu(label, inner) => {
             let el = row_frame(s, i)
                 .child(check_slot(None))
-                .child(div().flex_1().pr(16.0).child(text(label.clone())))
+                .child(div().flex_1().pr(16.0_f32).child(text(label.clone())))
                 .child(
                     div()
                         .access(|a| a.hidden())
-                        .child(text("▸").text_size(10.0)),
+                        .child(text("▸").text_size(10.0_f32)),
                 );
             s.submenu(i, row(el), standard(inner.clone(), parts.clone()))
                 .into_view()

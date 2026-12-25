@@ -138,8 +138,8 @@ pub fn styled_list_item(headline: impl IntoTextSource, style: ListItemStyle) -> 
     let words = div()
         .flex()
         .flex_col()
-        .flex_grow(1.0)
-        .flex_shrink(1.0)
+        .flex_grow(1.0_f32)
+        .flex_shrink(1.0_f32)
         .min_w(0.0)
         .justify_center()
         .children(overline.map(|line| {
@@ -169,10 +169,10 @@ pub fn styled_list_item(headline: impl IntoTextSource, style: ListItemStyle) -> 
         .flex()
         .flex_row()
         .items_center()
-        .gap(12.0)
+        .gap(12.0_f32)
         .min_h(min_height)
-        .px(16.0)
-        .py(10.0)
+        .px(16.0_f32)
+        .py(10.0_f32)
         .select_none()
         .children(leading.map(side))
         .child(words)
@@ -253,7 +253,7 @@ pub fn styled_list_item(headline: impl IntoTextSource, style: ListItemStyle) -> 
 /// made by `item` from a style that has to be used for it.
 pub fn segmented_list<I: IntoView>(count: usize, item: impl Fn(usize, ListItemStyle) -> I) -> Div {
     let last = count.saturating_sub(1);
-    div().flex().flex_col().gap(2.0).children(
+    div().flex().flex_col().gap(2.0_f32).children(
         (0..count)
             .map(|i| {
                 let top = if i == 0 { ACTIVE } else { BASE };

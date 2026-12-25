@@ -203,7 +203,7 @@ pub fn navigation_bar(
         .flex_row()
         .flex_none()
         .items_stretch()
-        .gap(8.0)
+        .gap(8.0_f32)
         .min_h(80.0)
         .dyn_style(|s| s.bg(color_scheme().surface_container));
     bar.children(items(
@@ -215,7 +215,7 @@ pub fn navigation_bar(
             top_item(&state, &item, 12.0)
         },
         |view, click| {
-            view.flex_grow(1.0)
+            view.flex_grow(1.0_f32)
                 .flex_basis(0.0)
                 .on_click(move |e| click(e))
         },
@@ -247,7 +247,7 @@ fn top_item(state: &ItemState, item: &NavItem, pad: f32) -> Div {
             .flex_col()
             .items_center()
             .justify_center()
-            .gap(4.0)
+            .gap(4.0_f32)
             .py(pad)
             .child(holder)
             .children(item.label.clone().map(|label| {
@@ -297,7 +297,7 @@ pub fn short_navigation_bar(
             }
         },
         |view, click| {
-            view.flex_grow(1.0)
+            view.flex_grow(1.0_f32)
                 .flex_basis(0.0)
                 .on_click(move |e| click(e))
         },
@@ -320,17 +320,17 @@ fn start_item(state: &ItemState, item: &NavItem) -> Div {
                     .flex_row()
                     .flex_none()
                     .items_center()
-                    .gap(4.0)
+                    .gap(4.0_f32)
                     .h(40.0)
-                    .px(16.0)
-                    .rounded(20.0)
+                    .px(16.0_f32)
+                    .rounded(20.0_f32)
                     .on_resized(move |w, _| width.set(w))
                     .child(
                         div()
                             .absolute()
                             .top(0.0)
                             .h(40.0)
-                            .rounded(20.0)
+                            .rounded(20.0_f32)
                             .dyn_style(move |s| {
                                 let full = width.get();
                                 let w = full * grown.get().max(0.0);
@@ -367,8 +367,8 @@ pub fn navigation_rail(
         .flex_col()
         .flex_none()
         .items_stretch()
-        .gap(4.0)
-        .py(4.0)
+        .gap(4.0_f32)
+        .py(4.0_f32)
         .w(80.0)
         .dyn_style(|s| s.bg(color_scheme().surface));
     rail.children(items(
@@ -406,7 +406,7 @@ pub fn wide_navigation_rail(
         .flex_col()
         .flex_none()
         .items_stretch()
-        .pt(44.0)
+        .pt(44.0_f32)
         .overflow_hidden()
         .dyn_style(move |s| {
             let v = q.get().max(0.0);
@@ -587,11 +587,11 @@ pub fn drawer_item(
                 .flex_row()
                 .flex_none()
                 .items_center()
-                .gap(12.0)
+                .gap(12.0_f32)
                 .min_h(56.0)
-                .pl(16.0)
-                .pr(24.0)
-                .rounded(28.0)
+                .pl(16.0_f32)
+                .pr(24.0_f32)
+                .rounded(28.0_f32)
                 .select_none()
                 .focusable()
                 .cursor(CursorIcon::Pointer)

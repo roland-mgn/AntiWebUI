@@ -25,7 +25,7 @@ pub fn image(source: impl IntoImageSource) -> Img {
             let c = color_scheme();
             s.bg(c.surface_container_highest)
                 .text_color(c.on_surface_variant)
-                .image_opacity(if shown.get() { 1.0 } else { 0.0 })
+                .image_opacity(if shown.get() { 1.0 } else { 0.0_f32 })
         })
         .on_decoded(move || {
             shown.set(true);

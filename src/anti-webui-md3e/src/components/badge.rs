@@ -37,14 +37,14 @@ pub fn text_badge(label: impl Fn() -> String + 'static) -> Div {
             .justify_center()
             .min_w(LARGE)
             .h(LARGE)
-            .px(4.0)
+            .px(4.0_f32)
             .rounded(LARGE / 2.0)
             .dyn_style(move |s| {
                 let c = color_scheme();
                 let v = shown.get();
                 let s = s.bg(c.error).text_color(c.on_error);
                 if v <= 0.01 {
-                    s.opacity(0.0)
+                    s.opacity(0.0_f32)
                 } else {
                     s.scale(v)
                 }

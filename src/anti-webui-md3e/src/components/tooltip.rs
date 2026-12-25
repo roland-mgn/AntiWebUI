@@ -86,9 +86,9 @@ pub fn tooltip(target: Div, label: impl Into<String>) -> Div {
                 .min_w(40.0)
                 .min_h(24.0)
                 .max_w(200.0)
-                .px(8.0)
-                .py(4.0)
-                .rounded(4.0)
+                .px(8.0_f32)
+                .py(4.0_f32)
+                .rounded(4.0_f32)
                 .dyn_style(|s| {
                     let c = color_scheme();
                     s.bg(c.inverse_surface).text_color(c.inverse_on_surface)
@@ -112,7 +112,7 @@ pub fn rich_tooltip(target: Div, content: RichTooltip) -> Div {
         } = content.clone();
         let title = title.map(|title| {
             TextStyle::TITLE_SMALL
-                .apply(div().pt(12.0).child(text(title)))
+                .apply(div().pt(12.0_f32).child(text(title)))
                 .dyn_style(|s| s.text_color(color_scheme().on_surface_variant))
         });
         let action = action.map(|(label, f)| {
@@ -134,17 +134,17 @@ pub fn rich_tooltip(target: Div, content: RichTooltip) -> Div {
             .min_w(40.0)
             .min_h(24.0)
             .max_w(320.0)
-            .px(16.0)
-            .pb(8.0)
-            .rounded(12.0)
+            .px(16.0_f32)
+            .pb(8.0_f32)
+            .rounded(12.0_f32)
             .shadows(elevation_shadows(2.0))
             .dyn_style(|s| s.bg(color_scheme().surface_container))
             .children(title)
             .child(
                 TextStyle::BODY_MEDIUM.apply(
                     div()
-                        .pt(8.0)
-                        .pb(8.0)
+                        .pt(8.0_f32)
+                        .pb(8.0_f32)
                         .dyn_style(|s| s.text_color(color_scheme().on_surface_variant))
                         .child(text(body)),
                 ),

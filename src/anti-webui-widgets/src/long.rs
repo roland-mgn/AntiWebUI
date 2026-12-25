@@ -277,8 +277,8 @@ pub fn tree_view<K: Clone + Eq + Hash + 'static>(
             .flex_row()
             .items_center()
             .pl(4.0 + row.depth() as f32 * 16.0)
-            .pr(8.0)
-            .gap(2.0)
+            .pr(8.0_f32)
+            .gap(2.0_f32)
             .sheet(move || {
                 themed(if picked.get() {
                     picked_sheet
@@ -295,15 +295,15 @@ pub fn tree_view<K: Clone + Eq + Hash + 'static>(
                         .justify_center()
                         .w(16.0)
                         .h(16.0)
-                        .text_size(13.0)
+                        .text_size(13.0_f32)
                         .dyn_style(|s| s.text_color(theme().text_muted))
                         .child(text(chevron)),
                 ),
             )
             .child(text(row.label().to_owned()).whitespace_nowrap())
     })
-    .rounded(6.0)
-    .border(1.0)
+    .rounded(6.0_f32)
+    .border(1.0_f32)
     .sheet(|| themed(long_box_sheet))
 }
 
@@ -582,12 +582,12 @@ pub fn table<R: Clone + 'static>(
             .flex_row()
             .items_center()
             .h_full()
-            .px(8.0)
+            .px(8.0_f32)
             .overflow_clip()
             .dyn_style(move |s| {
                 let w = widths.with(|w| w.get(c).copied().unwrap_or(MIN_COLUMN));
                 let s = if fill {
-                    s.flex_grow(1.0).flex_basis(w).min_w(w)
+                    s.flex_grow(1.0_f32).flex_basis(w).min_w(w)
                 } else {
                     s.flex_none().w(w)
                 };
@@ -600,7 +600,7 @@ pub fn table<R: Clone + 'static>(
         .flex_none()
         .h(TABLE_ROW + 2.0)
         .overflow_clip()
-        .border_b(1.0)
+        .border_b(1.0_f32)
         .font_weight(FontWeight::SEMIBOLD)
         .select_none()
         .dyn_style(|s| s.border_color(theme().border).bg(theme().surface_muted))
@@ -619,7 +619,7 @@ pub fn table<R: Clone + 'static>(
                             let sorts = col.compare.is_some();
                             let drag_from = Cell::new(MIN_COLUMN);
                             let mut head = cell_frame(c, col.fill, col.align_end)
-                                .gap(4.0)
+                                .gap(4.0_f32)
                                 .sheet(|| themed(header_cell_sheet))
                                 .child(text(col.title.clone()).whitespace_nowrap())
                                 .child(
@@ -628,7 +628,7 @@ pub fn table<R: Clone + 'static>(
                                         Some((at, false)) if at == c => "▼".to_owned(),
                                         _ => String::new(),
                                     })
-                                    .text_size(9.0),
+                                    .text_size(9.0_f32),
                                 )
                                 .child(
                                     div()
@@ -694,7 +694,7 @@ pub fn table<R: Clone + 'static>(
                 .flex_row()
                 .h_full()
                 .w_full()
-                .border_b(1.0)
+                .border_b(1.0_f32)
                 .sheet(move || {
                     themed(if selected.get() == Some(index) {
                         table_picked_sheet
@@ -746,8 +746,8 @@ pub fn table<R: Clone + 'static>(
         .flex()
         .flex_col()
         .min_h(0.0)
-        .rounded(6.0)
-        .border(1.0)
+        .rounded(6.0_f32)
+        .border(1.0_f32)
         .overflow_clip()
         .select_none()
         .sheet(|| themed(long_box_sheet))

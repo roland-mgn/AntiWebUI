@@ -10,7 +10,7 @@ use anti_webui_core::prelude::*;
 use std::rc::Rc;
 
 fn slider_sheet(t: &Theme) -> Sheet {
-    Sheet::new(|s| s.cursor(CursorIcon::Pointer).rounded(10.0))
+    Sheet::new(|s| s.cursor(CursorIcon::Pointer).rounded(10.0_f32))
         .focus_visible(|s| focus_ring(s, t))
         .disabled(|s| s.cursor(CursorIcon::Default))
 }
@@ -419,7 +419,7 @@ fn standard(s: SliderState, parts: SliderParts) -> Div {
     let two = s.count() == 2;
     let fill = div()
         .h_full()
-        .rounded(2.0)
+        .rounded(2.0_f32)
         .sheet(|| themed(fill_sheet))
         .dyn_style(move |st| {
             let (from, to) = if two {
@@ -432,7 +432,7 @@ fn standard(s: SliderState, parts: SliderParts) -> Div {
     let track = div()
         .w_full()
         .h(4.0)
-        .rounded(2.0)
+        .rounded(2.0_f32)
         .sheet(|| themed(track_sheet))
         .child(apply(&parts.fill, fill, s));
     let thumb = |i: usize| {
@@ -440,8 +440,8 @@ fn standard(s: SliderState, parts: SliderParts) -> Div {
             .flex_none()
             .w(16.0)
             .h(16.0)
-            .rounded(8.0)
-            .border(1.0)
+            .rounded(8.0_f32)
+            .border(1.0_f32)
             .shadow_sm()
             .sheet(|| themed(thumb_sheet));
         // A range has a stop for each thumb; one thumb leaves the stop to the whole slider.

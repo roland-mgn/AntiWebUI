@@ -24,7 +24,7 @@ pub fn image_view(source: impl IntoImageSource, alt: impl Into<String>) -> Img {
         .select_none()
         .sheet(|| themed(image_sheet))
         .transition_of([Prop::ImageOpacity], FADE)
-        .dyn_style(move |s| s.image_opacity(if shown.get() { 1.0 } else { 0.0 }))
+        .dyn_style(move |s| s.image_opacity(if shown.get() { 1.0 } else { 0.0_f32 }))
         .on_decoded(move || {
             shown.set(true);
             failed.set(false);
@@ -39,8 +39,8 @@ pub fn image_view(source: impl IntoImageSource, alt: impl Into<String>) -> Img {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .p(8.0)
-                    .text_size(12.0)
+                    .p(8.0_f32)
+                    .text_size(12.0_f32)
                     .text_align(TextAlign::Center)
                     .child(text(alt.clone()))
             },
@@ -73,7 +73,7 @@ fn avatar_initials(name: &str) -> Div {
         .flex()
         .items_center()
         .justify_center()
-        .text_size(14.0)
+        .text_size(14.0_f32)
         .select_none()
         .child(text(initials(name)))
 }
@@ -114,8 +114,8 @@ pub fn media_card(source: impl IntoImageSource, alt: impl Into<String>) -> Div {
     div()
         .flex()
         .flex_col()
-        .rounded(8.0)
-        .border(1.0)
+        .rounded(8.0_f32)
+        .border(1.0_f32)
         .overflow_hidden()
         .sheet(|| themed(media_card_sheet))
         .child(image_view(source, alt).w_full().h(160.0).flex_none())
@@ -123,5 +123,5 @@ pub fn media_card(source: impl IntoImageSource, alt: impl Into<String>) -> Div {
 
 /// What goes below the picture of a `media_card`.
 pub fn card_body() -> Div {
-    div().flex().flex_col().gap(8.0).p(16.0)
+    div().flex().flex_col().gap(8.0_f32).p(16.0_f32)
 }

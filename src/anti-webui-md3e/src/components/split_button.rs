@@ -165,7 +165,7 @@ pub fn split_button(
     .h(m.height)
     .pl(m.leading.0)
     .pr(m.leading.1)
-    .gap(8.0)
+    .gap(8.0_f32)
     .on_click(move |_| on_click())
     .children(icon.map(|symbol| sized_icon(symbol, m.icon * 0.9)))
     .child(m.text.apply(text(label)));

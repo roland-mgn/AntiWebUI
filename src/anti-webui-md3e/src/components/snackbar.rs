@@ -113,8 +113,8 @@ impl Snackbars {
                             |(id, _)| *id,
                             move |(id, item)| this.item(id, item),
                         )
-                        .enter(|s| s.opacity(0.0).scale(0.8))
-                        .exit(|s| s.opacity(0.0).scale(0.8))
+                        .enter(|s| s.opacity(0.0_f32).scale(0.8_f32))
+                        .exit(|s| s.opacity(0.0_f32).scale(0.8_f32))
                         .transition(
                             Transition::ms(220).easing(Easing::CubicBezier(0.3, 1.3, 0.6, 1.0)),
                         ),
@@ -141,8 +141,8 @@ impl Snackbars {
                             .flex_none()
                             .items_center()
                             .h(40.0)
-                            .px(12.0)
-                            .rounded(20.0)
+                            .px(12.0_f32)
+                            .rounded(20.0_f32)
                             .focusable()
                             .cursor(CursorIcon::Pointer)
                             .dyn_style(|s| s.text_color(color_scheme().inverse_primary))
@@ -167,7 +167,7 @@ impl Snackbars {
                         .w(40.0)
                         .h(40.0)
                         .ml(4.0)
-                        .rounded(20.0)
+                        .rounded(20.0_f32)
                         .focusable()
                         .cursor(CursorIcon::Pointer)
                         .dyn_style(|s| s.text_color(color_scheme().inverse_on_surface))
@@ -193,16 +193,22 @@ impl Snackbars {
                         .items_center()
                         .min_h(48.0)
                         .max_w(600.0)
-                        .pl(16.0)
-                        .pr(8.0)
-                        .rounded(4.0)
+                        .pl(16.0_f32)
+                        .pr(8.0_f32)
+                        .rounded(4.0_f32)
                         .pointer_events_auto()
                         .shadows(elevation_shadows(3.0))
                         .dyn_style(|s| {
                             let c = color_scheme();
                             s.bg(c.inverse_surface).text_color(c.inverse_on_surface)
                         })
-                        .child(div().py(6.0).pr(8.0).flex_shrink(1.0).child(text(message)))
+                        .child(
+                            div()
+                                .py(6.0_f32)
+                                .pr(8.0_f32)
+                                .flex_shrink(1.0_f32)
+                                .child(text(message)),
+                        )
                         .children(action)
                         .children(close),
                 ),

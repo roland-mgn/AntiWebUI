@@ -268,7 +268,7 @@ fn day_cell(
                                 let c = color_scheme();
                                 let s = s.bg(background.get()).text_color(content.get());
                                 let s = if is_today && !ring_on() {
-                                    s.border(1.0).border_color(c.primary)
+                                    s.border(1.0_f32).border_color(c.primary)
                                 } else {
                                     s
                                 };
@@ -341,7 +341,7 @@ fn plain_icon_button(symbol: &'static crate::icons::Symbol, f: impl Fn() + 'stat
                 .justify_center()
                 .w(40.0)
                 .h(40.0)
-                .rounded(20.0)
+                .rounded(20.0_f32)
                 .select_none()
                 .focusable()
                 .cursor(CursorIcon::Pointer)
@@ -413,16 +413,24 @@ pub fn date_picker(
         .min_h(120.0)
         .justify_between()
         .dyn_style(|s| s.text_color(color_scheme().on_surface_variant))
-        .child(TextStyle::LABEL_LARGE.apply(div().pl(24.0).pr(12.0).pt(16.0).child(text(title))))
+        .child(
+            TextStyle::LABEL_LARGE.apply(
+                div()
+                    .pl(24.0_f32)
+                    .pr(12.0_f32)
+                    .pt(16.0_f32)
+                    .child(text(title)),
+            ),
+        )
         .child(
             div()
                 .flex()
                 .flex_row()
                 .items_center()
                 .justify_between()
-                .pl(24.0)
-                .pr(12.0)
-                .pb(12.0)
+                .pl(24.0_f32)
+                .pr(12.0_f32)
+                .pb(12.0_f32)
                 .child(TextStyle::HEADLINE_LARGE.apply(div().child(text(shown)))),
         );
     let mut rule = divider();
@@ -437,7 +445,7 @@ pub fn date_picker(
         .items_center()
         .justify_between()
         .h(56.0)
-        .px(12.0)
+        .px(12.0_f32)
         .dyn_style(|s| s.text_color(color_scheme().on_surface_variant))
         .child(
             TextStyle::LABEL_LARGE.apply(
@@ -445,9 +453,9 @@ pub fn date_picker(
                     .flex()
                     .flex_row()
                     .items_center()
-                    .gap(4.0)
+                    .gap(4.0_f32)
                     .h(40.0)
-                    .px(12.0)
+                    .px(12.0_f32)
                     .cursor(CursorIcon::Pointer)
                     .select_none()
                     .on_click(move |_| year_list.update(|v| *v = !*v))
@@ -467,7 +475,7 @@ pub fn date_picker(
                 .flex_row()
                 .dyn_style(move |s| {
                     if year_list.get() {
-                        s.opacity(0.0).pointer_events_none()
+                        s.opacity(0.0_f32).pointer_events_none()
                     } else {
                         s
                     }
@@ -560,7 +568,7 @@ pub fn date_picker(
                     .flex_row()
                     .flex_none()
                     .justify_between()
-                    .px(24.0)
+                    .px(24.0_f32)
                     .children(
                         chunk
                             .iter()
@@ -605,12 +613,12 @@ pub fn date_picker(
         .overflow_y_scroll()
         .flex()
         .flex_col()
-        .gap(16.0)
+        .gap(16.0_f32)
         .dyn_style(move |s| {
             let h = list_height.get().max(0.0);
             let s = s.h(h).bg(color_scheme().surface_container_high);
             if h <= 0.0 {
-                s.opacity(0.0).pointer_events_none()
+                s.opacity(0.0_f32).pointer_events_none()
             } else {
                 s
             }
@@ -692,7 +700,7 @@ fn year_cell(year: i32, on: When, is_current: bool, node: NodeRef, f: impl Fn() 
                     .justify_center()
                     .w(72.0)
                     .h(36.0)
-                    .rounded(18.0)
+                    .rounded(18.0_f32)
                     .focusable()
                     .node_ref(node)
                     .cursor(CursorIcon::Pointer)
@@ -700,7 +708,7 @@ fn year_cell(year: i32, on: When, is_current: bool, node: NodeRef, f: impl Fn() 
                         let c = color_scheme();
                         let s = s.bg(background.get()).text_color(content.get());
                         if is_current && !ring_on() {
-                            s.border(1.0).border_color(c.primary)
+                            s.border(1.0_f32).border_color(c.primary)
                         } else {
                             s
                         }
@@ -730,7 +738,7 @@ pub fn date_picker_dialog(
             .flex_col()
             .w(PICKER_WIDTH)
             .overflow_hidden()
-            .rounded(28.0)
+            .rounded(28.0_f32)
             .child(date_picker(
                 move || selected(),
                 move |d| on_select(d),
@@ -741,9 +749,9 @@ pub fn date_picker_dialog(
                     .flex()
                     .flex_row()
                     .justify_end()
-                    .gap(8.0)
-                    .pb(8.0)
-                    .pr(6.0)
+                    .gap(8.0_f32)
+                    .pb(8.0_f32)
+                    .pr(6.0_f32)
                     .children(buttons()),
             )
     })

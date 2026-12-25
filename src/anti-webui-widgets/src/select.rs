@@ -213,11 +213,11 @@ pub fn select<T: Clone + PartialEq + 'static>(
             .flex_row()
             .items_center()
             .justify_between()
-            .gap(12.0)
-            .px(12.0)
-            .py(5.0)
-            .rounded(6.0)
-            .border(1.0)
+            .gap(12.0_f32)
+            .px(12.0_f32)
+            .py(5.0_f32)
+            .rounded(6.0_f32)
+            .border(1.0_f32)
             .font_weight(FontWeight::MEDIUM)
             .sheet(|| themed(select_sheet))
             .child(text(move || {
@@ -230,18 +230,18 @@ pub fn select<T: Clone + PartialEq + 'static>(
             div()
                 .flex()
                 .flex_col()
-                .p(4.0)
+                .p(4.0_f32)
                 .max_h(280.0)
-                .rounded(8.0)
-                .border(1.0)
+                .rounded(8.0_f32)
+                .border(1.0_f32)
                 .shadow_lg()
                 .overflow_y_scroll()
                 .sheet(|| themed(crate::menu::surface_sheet))
                 .children(names.iter().enumerate().map(|(i, name)| {
                     let row = div()
-                        .px(8.0)
-                        .py(5.0)
-                        .rounded(4.0)
+                        .px(8.0_f32)
+                        .py(5.0_f32)
+                        .rounded(4.0_f32)
                         .sheet(move || {
                             themed(if s.is_lit(i) {
                                 lit_option_sheet
@@ -350,19 +350,19 @@ fn scroller() -> Div {
         .flex()
         .flex_col()
         .max_h(240.0)
-        .rounded(6.0)
-        .border(1.0)
-        .p(2.0)
+        .rounded(6.0_f32)
+        .border(1.0_f32)
+        .p(2.0_f32)
         .overflow_y_scroll()
         .sheet(|| themed(list_box_sheet))
 }
 
 fn option_row(name: String) -> Div {
     div()
-        .px(8.0)
-        .py(3.0)
-        .rounded(4.0)
-        .border(1.0)
+        .px(8.0_f32)
+        .py(3.0_f32)
+        .rounded(4.0_f32)
+        .border(1.0_f32)
         .child(text(name))
 }
 
