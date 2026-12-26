@@ -1063,6 +1063,46 @@ fn repaints_the_same_in_parts_as_at_once(
 }
 
 #[test]
+fn what_lets_through_is_painted_once_where_changes_overlap() {
+    let (tall, wide) = (signal(rgb(0x0000ff)), signal(rgb(0x00ff00)));
+    repaints_the_same_in_parts_as_at_once(
+        200,
+        200,
+        move || {
+            let bar = |w: f32, h: f32, color: Signal<Color>| {
+                div()
+                    .absolute()
+                    .left(0.0)
+                    .top(0.0)
+                    .w(w)
+                    .h(h)
+                    .dyn_style(move |s| s.bg(color.get()))
+            };
+            div()
+                .size_full()
+                .bg(Color::WHITE)
+                .child(bar(20.0, 200.0, tall))
+                .child(bar(200.0, 20.0, wide))
+                // Something that reads what is behind it: what follows is painted afterwards.
+                .child(div().absolute().left(4.0).top(4.0).w(40.0).h(40.0).backdrop_blur(4.0))
+                .child(
+                    div()
+                        .absolute()
+                        .left(0.0)
+                        .top(0.0)
+                        .w(60.0)
+                        .h(60.0)
+                        .bg(rgba(0x00000040)),
+                )
+        },
+        &[("both bars", &|| {
+            tall.set(rgb(0xff0000));
+            wide.set(rgb(0xff00ff));
+        })],
+    );
+}
+
+#[test]
 fn the_renderer_takes_all_of_what_is_read_whatever_it_is_given() {
     let Ok(gpu) = Gpu::headless() else {
         return;

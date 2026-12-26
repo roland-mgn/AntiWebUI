@@ -1452,7 +1452,7 @@ impl Renderer {
         cache.valid = view;
         expand_for_backdrops(&layer.content, &mut dirty);
         dirty.clip(view);
-        let dirty = dirty.rects().to_vec();
+        let dirty = dirty.disjoint();
         let nested = cache.nested.clone();
         for i in nested {
             if let Primitive::Layer(inner) = &layer.content.primitives[i as usize] {
@@ -2597,8 +2597,9 @@ impl Renderer {
         // What is older than the last frame adds to it, and can touch what reads what is drawn.
         let mut damage = damage.clone();
         expand_for_backdrops(scene, &mut damage);
+        // No pixel in two of them: what is painted over what was read would be painted twice.
         let rects: Vec<RectI> = damage
-            .rects()
+            .disjoint()
             .iter()
             .map(|r| r.intersect(&screen))
             .filter(|r| !r.is_empty())

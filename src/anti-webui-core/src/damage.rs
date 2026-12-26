@@ -35,6 +35,27 @@ impl Damage {
         &self.rects
     }
 
+    /// The same pixels, in rectangles of which no two share one. A renderer that paints rectangle
+    /// by rectangle needs this: what lets through what is under it, such as a shadow, would be
+    /// painted twice where two overlap, and come out darker.
+    pub fn disjoint(&self) -> Vec<RectI> {
+        let mut out: Vec<RectI> = Vec::with_capacity(self.rects.len());
+        let (mut parts, mut left) = (Vec::new(), Vec::new());
+        for r in &self.rects {
+            parts.clear();
+            parts.push(*r);
+            for done in &out {
+                left.clear();
+                for part in &parts {
+                    without(*part, *done, &mut left);
+                }
+                std::mem::swap(&mut parts, &mut left);
+            }
+            out.append(&mut parts);
+        }
+        out
+    }
+
     /// The bounding box of all rectangles.
     pub fn bounds(&self) -> RectI {
         self.rects
@@ -91,6 +112,22 @@ impl Damage {
         let b = self.rects.swap_remove(j);
         self.rects[i] = self.rects[i].union(&b);
     }
+}
+
+/// What is left of `r` without `hole`: above it, below it, and on both sides.
+fn without(r: RectI, hole: RectI, out: &mut Vec<RectI>) {
+    let cut = r.intersect(&hole);
+    if cut.is_empty() {
+        out.push(r);
+        return;
+    }
+    let parts = [
+        RectI::new(r.x, r.y, r.width, cut.y - r.y),
+        RectI::new(r.x, cut.bottom(), r.width, r.bottom() - cut.bottom()),
+        RectI::new(r.x, cut.y, cut.x - r.x, cut.height),
+        RectI::new(cut.right(), cut.y, r.right() - cut.right(), cut.height),
+    ];
+    out.extend(parts.into_iter().filter(|p| !p.is_empty()));
 }
 
 /// Area the union covers beyond the two rectangles.
@@ -457,6 +494,29 @@ mod tests {
         let mut b = a.clone();
         b.clear = Color::BLACK;
         assert_eq!(diff(&a, &b).bounds(), RectI::new(0, 0, 200, 200));
+    }
+
+    #[test]
+    fn disjoint_rectangles_cover_the_same_pixels_once() {
+        let mut d = Damage::new();
+        // A tall one, a wide one and a square over the corner that the two share.
+        for r in [
+            RectI::new(0, 0, 20, 200),
+            RectI::new(0, 0, 200, 20),
+            RectI::new(10, 10, 60, 60),
+        ] {
+            d.add(r);
+        }
+        assert_eq!(d.rects().len(), 3);
+        let parts = d.disjoint();
+        for y in 0..210 {
+            for x in 0..210 {
+                let inside = |r: &RectI| x >= r.x && x < r.right() && y >= r.y && y < r.bottom();
+                let was = d.rects().iter().any(inside);
+                let times = parts.iter().filter(|r| inside(r)).count();
+                assert_eq!(times, usize::from(was), "{x},{y}");
+            }
+        }
     }
 
     #[test]
