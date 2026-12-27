@@ -65,7 +65,7 @@ fn aw_fs(in: AwOut) -> @location(0) vec4<f32> {
         discard;
     }
     aw_box = AwBox(in.size, in.border, in.padding, in.radii, in.misc.y);
-    params = aw_params[in.index];
+    aw_index = in.index;
     var f: Frag;
     f.px = (p - in.rect.xy) / in.misc.x;
     f.ipx = vec2<i32>(floor(f.px));

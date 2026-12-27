@@ -51,15 +51,32 @@ fn params_decl(source: &ShaderSource) -> String {
         "@group(1) @binding(0) var<uniform> aw_params: array<Params, {}>;\n",
         per_chunk(source.params_size())
     ));
-    out.push_str("var<private> params: Params;\n\n");
+    out.push_str("var<private> aw_index: u32;\n\n");
     out
+}
+
+/// The user's code with `params` read where the parameters are. A copy of them in a private variable
+/// is made for every pixel, which takes most of the time where they are large.
+fn in_place(code: &str) -> String {
+    let word = |c: char| c.is_alphanumeric() || c == '_';
+    let mut out = String::with_capacity(code.len());
+    let mut rest = code;
+    while let Some(at) = rest.find("params") {
+        let (before, after) = (&rest[..at], &rest[at + 6..]);
+        // Neither a part of a longer name nor a field.
+        let own = !before.ends_with(|c| word(c) || c == '.') && !after.starts_with(word);
+        out.push_str(before);
+        out.push_str(if own { "aw_params[aw_index]" } else { "params" });
+        rest = after;
+    }
+    out + rest
 }
 
 /// The whole module, and how many lines come before the user's code.
 fn compose(source: &ShaderSource) -> (String, usize) {
     let head = format!("{PRELUDE}{}", params_decl(source));
     let lines = head.matches('\n').count();
-    (format!("{head}{}\n{ENTRY}", source.code), lines)
+    (format!("{head}{}\n{ENTRY}", in_place(source.code)), lines)
 }
 
 /// Checks the code of a shader without a GPU. The error says where in the user's code it is.
@@ -424,5 +441,18 @@ mod tests {
         assert_eq!(shader.push(&params), (1, 0));
         assert_eq!(shader.data[CHUNK], 7);
         assert_eq!(shader.data[12000], 0);
+    }
+}
+
+#[cfg(test)]
+mod in_place_tests {
+    use super::in_place;
+
+    #[test]
+    fn only_the_parameters_are_read_in_place() {
+        assert_eq!(in_place("params.a+f(params)"), "aw_params[aw_index].a+f(aw_params[aw_index])");
+        for same in ["my_params.a", "params2", "b.params", ""] {
+            assert_eq!(in_place(same), same);
+        }
     }
 }
