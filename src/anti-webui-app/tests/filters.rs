@@ -1084,7 +1084,15 @@ fn what_lets_through_is_painted_once_where_changes_overlap() {
                 .child(bar(20.0, 200.0, tall))
                 .child(bar(200.0, 20.0, wide))
                 // Something that reads what is behind it: what follows is painted afterwards.
-                .child(div().absolute().left(4.0).top(4.0).w(40.0).h(40.0).backdrop_blur(4.0))
+                .child(
+                    div()
+                        .absolute()
+                        .left(4.0)
+                        .top(4.0)
+                        .w(40.0)
+                        .h(40.0)
+                        .backdrop_blur(4.0),
+                )
                 .child(
                     div()
                         .absolute()

@@ -555,7 +555,8 @@ fn resolve_node(
     let Some(node) = doc.nodes.get(id) else {
         return;
     };
-    let filtered = node.filter.is_some();
+    // What is stacked in it is on its plane too.
+    let filtered = node.filter.is_some() || node.plane.is_some();
     let root = doc.root == Some(id) || doc.fullscreen.element == Some(id);
     let (stacked, context) = stacking_role(&node.kind, &computed, filtered || node.offscreen, root);
     let stacking_changed = stacked != node.stacked

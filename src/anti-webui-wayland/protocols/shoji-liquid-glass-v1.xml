@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="shoji_liquid_glass_v1">
+  <copyright>
+    Copyright (c) 2026 The ShojiWM contributors
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of this software and associated documentation files (the "Software"),
+    to deal in the Software without restriction, including without limitation
+    the rights to use, copy, modify, merge, publish, distribute, sublicense,
+    and/or sell copies of the Software, and to permit persons to whom the
+    Software is furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice (including the next
+    paragraph) shall be included in all copies or substantial portions of the
+    Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+  </copyright>
+
+  <description summary="glass under a surface, drawn by the compositor">
+    A client says where there is glass directly under one of its surfaces, and
+    the compositor draws it. The glass bends and frosts all that is below the
+    surface: the surfaces of the client under it, other windows and the
+    wallpaper. So a client puts what is to be seen through the glass on one
+    surface, and what is on top of the glass on a subsurface above it, to which
+    the glass belongs.
+
+    How glass looks is up to the compositor and its user. A client only names
+    one of these looks: "regular", "clear", "tinted", "tinted-clear", "theme",
+    "theme-clear", "frosted" and "deep-frosted". An unknown one is "regular".
+  </description>
+
+  <interface name="shoji_liquid_glass_manager_v1" version="1">
+    <request name="destroy" type="destructor">
+      <description summary="the glass of surfaces stays"/>
+    </request>
+    <enum name="error">
+      <entry name="already_exists" value="0" summary="the surface has a glass object already"/>
+    </enum>
+    <request name="get_glass">
+      <arg name="id" type="new_id" interface="shoji_liquid_glass_v1"/>
+      <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
+  </interface>
+
+  <interface name="shoji_liquid_glass_v1" version="1">
+    <description summary="the glass under one surface">
+      The glass is a list of pieces in groups. All requests add to a list that
+      takes the place of the current one with "set", which is double-buffered:
+      it applies with the next wl_surface.commit, together with the buffer. All
+      lengths are in surface-local coordinates.
+    </description>
+
+    <request name="destroy" type="destructor">
+      <description summary="takes the glass away with the next commit"/>
+    </request>
+
+    <enum name="error">
+      <entry name="no_group" value="0" summary="a piece without a group"/>
+      <entry name="no_piece" value="1" summary="a property without a piece"/>
+      <entry name="no_surface" value="2" summary="the surface is gone"/>
+    </enum>
+
+    <request name="group">
+      <description summary="starts a group">
+        Pieces in a group are drawn as one and may flow into each other. Those of
+        another group see this one through themselves. The compositor may ignore
+        more than 8 pieces in a group and more than 64 groups.
+      </description>
+      <arg name="look" type="string"/>
+    </request>
+
+    <request name="group_clip">
+      <description summary="cuts the group off">
+        Nothing of the group is drawn outside of this rectangle, and it fades
+        towards its top and its bottom over these heights.
+      </description>
+      <arg name="x" type="fixed"/>
+      <arg name="y" type="fixed"/>
+      <arg name="width" type="fixed"/>
+      <arg name="height" type="fixed"/>
+      <arg name="top" type="fixed"/>
+      <arg name="bottom" type="fixed"/>
+    </request>
+
+    <request name="piece">
+      <description summary="adds a piece to the group">
+        A rounded rectangle. The following requests are about the last piece.
+      </description>
+      <arg name="x" type="fixed"/>
+      <arg name="y" type="fixed"/>
+      <arg name="width" type="fixed"/>
+      <arg name="height" type="fixed"/>
+      <arg name="radius" type="fixed"/>
+    </request>
+
+    <request name="ink">
+      <description summary="what is written on it">
+        1 for something light, which needs dark glass, and 0 for something dark.
+        It is 1 without this. Between them it changes over.
+      </description>
+      <arg name="light" type="fixed"/>
+    </request>
+
+    <request name="opacity">
+      <arg name="opacity" type="fixed"/>
+    </request>
+
+    <request name="tint">
+      <description summary="a colour of its own">
+        As 0xRRGGBBAA, not premultiplied. Every look takes it; "tinted" and
+        "tinted-clear" are made for it.
+      </description>
+      <arg name="colour" type="uint"/>
+    </request>
+
+    <request name="reach">
+      <description summary="flows into the pieces before it">
+        How far it reaches for them. With in_line, what is between them is never
+        thicker than they are.
+      </description>
+      <arg name="distance" type="fixed"/>
+      <arg name="in_line" type="uint"/>
+    </request>
+
+    <request name="press">
+      <description summary="it is pressed here">
+        Where, and how much, from 0 to 1. It may be a little more on the way back.
+        How it answers is part of its look.
+      </description>
+      <arg name="x" type="fixed"/>
+      <arg name="y" type="fixed"/>
+      <arg name="much" type="fixed"/>
+    </request>
+
+    <request name="view">
+      <description summary="how big things look in it">
+        What is behind it looks this many times as big across and down, but for
+        what is up to "still" above and below its middle, which stays as it is.
+      </description>
+      <arg name="across" type="fixed"/>
+      <arg name="down" type="fixed"/>
+      <arg name="still" type="fixed"/>
+    </request>
+
+    <request name="set">
+      <description summary="this is the glass from the next commit on"/>
+    </request>
+  </interface>
+</protocol>

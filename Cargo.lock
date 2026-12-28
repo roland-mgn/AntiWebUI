@@ -282,6 +282,7 @@ dependencies = [
  "wayland-client",
  "wayland-protocols",
  "wayland-protocols-wlr",
+ "wayland-scanner",
  "wayland-server",
  "xkbcommon",
 ]

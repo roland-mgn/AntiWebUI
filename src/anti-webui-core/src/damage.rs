@@ -319,6 +319,7 @@ pub fn primitive_bounds(p: &Primitive) -> RectI {
         Primitive::Layer(l) => l.bounds_on_parent(),
         Primitive::Shader(s) => s.rect.intersect(&s.clip.rect),
         Primitive::Backdrop(b) => b.outer_rect().intersect(&b.clip.rect),
+        Primitive::Plane(_) | Primitive::Glass(_) => RectI::default(),
     }
 }
 

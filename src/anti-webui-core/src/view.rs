@@ -485,6 +485,8 @@ pub(crate) struct ElementConfig {
     pub(crate) dynamic: Vec<StyleFn>,
     pub(crate) fill: Option<PaintFn>,
     pub(crate) overlay: Option<PaintFn>,
+    pub(crate) plane: Option<Box<dyn Fn() -> Option<u8>>>,
+    pub(crate) glass: Option<Box<dyn Fn() -> Vec<crate::glass::Glass>>>,
     pub(crate) filter: Option<ImageFn>,
     pub(crate) listeners: Listeners,
     pub(crate) focusable: bool,
@@ -536,6 +538,33 @@ impl ElementConfig {
         }
         if let Some(f) = self.filter {
             bind_filter(id, f);
+        }
+        if let Some(f) = self.plane {
+            effect(move || {
+                let plane = f();
+                with_doc(|d| {
+                    if let Some(n) = d.get_mut(id)
+                        && n.plane != plane
+                    {
+                        n.plane = plane;
+                        d.mark_style_of(id);
+                        d.mark_shader_of(id);
+                    }
+                });
+            });
+        }
+        if let Some(f) = self.glass {
+            effect(move || {
+                let glass = f();
+                with_doc(|d| {
+                    if let Some(n) = d.get_mut(id)
+                        && *n.glass != glass
+                    {
+                        n.glass = std::sync::Arc::new(glass);
+                        d.mark_shader_of(id);
+                    }
+                });
+            });
         }
         if let Some(disabled) = self.disabled {
             effect(move || {
@@ -921,6 +950,26 @@ macro_rules! box_paint_methods {
         /// cut to its rounded shape. Returning `None` paints nothing and costs nothing.
         pub fn overlay<P: IntoPaint>(mut self, f: impl Fn() -> P + 'static) -> Self {
             self.cfg.overlay = Some(Box::new(move || f().into_paint()));
+            self
+        }
+
+        /// Puts the element and all that is in it on a plane over the window, with the
+        /// [`glass`](Self::glass) of that plane under it. 0 is the window. It is a stacking context.
+        /// Without glass from the compositor there are no planes. See [`crate::glass`].
+        pub fn plane(self, plane: u8) -> Self {
+            self.plane_when(move || Some(plane))
+        }
+
+        /// The same for a plane that changes. `None` is that of what it is in.
+        pub fn plane_when(mut self, f: impl Fn() -> Option<u8> + 'static) -> Self {
+            self.cfg.plane = Some(Box::new(f));
+            self
+        }
+
+        /// Liquid glass that the compositor draws under the plane that the element is on. Does
+        /// nothing where [`glass_available`](crate::glass::glass_available) is `false`.
+        pub fn glass(mut self, f: impl Fn() -> Vec<crate::glass::Glass> + 'static) -> Self {
+            self.cfg.glass = Some(Box::new(f));
             self
         }
     };

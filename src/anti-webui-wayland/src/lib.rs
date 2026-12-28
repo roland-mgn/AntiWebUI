@@ -4,6 +4,7 @@
 
 mod decor;
 mod drag;
+mod glass;
 mod grab;
 mod keyboard;
 mod layer;
@@ -322,6 +323,25 @@ impl Ctx<'_> {
         self.state
             .frame_state(surface)
             .is_some_and(|f| f.pending.is_some())
+    }
+
+    /// Whether the compositor draws liquid glass.
+    pub fn supports_glass(&self) -> bool {
+        self.state.glass_manager.is_some()
+    }
+
+    /// Has this glass under a plane from its next commit on. Whether that is a change.
+    pub fn set_glass(
+        &mut self,
+        surface: SurfaceId,
+        glass: &[anti_webui_core::glass::Glass],
+    ) -> bool {
+        self.state.set_glass(surface, glass)
+    }
+
+    /// Applies what changed about a surface, or about the planes over it, when its picture didn't.
+    pub fn commit_as_it_is(&mut self, surface: SurfaceId) {
+        self.state.commit_as_it_is(surface);
     }
 
     /// Whether there are popups, which have to keep in step with the window.
@@ -840,6 +860,12 @@ fn open_instance(
         .bind::<wl_subcompositor::WlSubcompositor, _, _>(&qh, 1..=1, ())
         .ok();
     state.shm = globals.bind::<wl_shm::WlShm, _, _>(&qh, 1..=1, ()).ok();
+    // Glass is between surfaces, so it takes these too.
+    if state.subcompositor.is_some() && std::env::var_os("ANTIWEBUI_NO_GLASS").is_none() {
+        state.glass_manager = globals
+            .bind::<glass::ShojiLiquidGlassManagerV1, _, _>(&qh, 1..=1, ())
+            .ok();
+    }
     if state.viewport.is_some()
         && let Ok(mgr) = globals
             .bind::<wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1, _, _>(

@@ -3,6 +3,7 @@
 
 use anti_webui_core::event::{ClipboardKind, DragAction};
 use anti_webui_core::geometry::{PointI, RectI, SizeI};
+use anti_webui_core::glass::Glass;
 use anti_webui_core::layer::LayerChange;
 use anti_webui_core::platform::{
     BorrowedFd, BufferEvent, BufferId, CursorIcon, DmabufFeedback, DmabufPlaneDesc, DragOffer,
@@ -108,12 +109,23 @@ pub(crate) trait Host {
     fn accept_drag(&mut self, wanted: Option<(String, DragAction)>);
     fn receive_drop(&mut self, mime: String);
     fn finish_drop(&mut self);
+    /// Whether the display server draws liquid glass between planes of the window.
+    fn supports_glass(&self) -> bool {
+        false
+    }
+    /// Has this glass under a plane from its next commit on. Whether that is a change.
+    fn set_glass(&mut self, _surface: SurfaceId, _glass: &[Glass]) -> bool {
+        false
+    }
+    /// Applies what changed about a surface, or about the planes over it, when its picture didn't.
+    fn commit_as_it_is(&mut self, _surface: SurfaceId) {}
 }
 
 /// Implements [`Host`] for a backend's context by calling its methods of the same names.
 macro_rules! host_for {
-    ($ctx:ty) => {
+    ($ctx:ty $(, { $($more:tt)* })?) => {
         impl Host for $ctx {
+            $($($more)*)?
             fn request_redraw(&mut self) {
                 self.request_redraw()
             }
@@ -300,7 +312,17 @@ macro_rules! host_for {
 }
 
 #[cfg(all(target_os = "linux", feature = "wayland"))]
-host_for!(anti_webui_wayland::Ctx<'_>);
+host_for!(anti_webui_wayland::Ctx<'_>, {
+    fn supports_glass(&self) -> bool {
+        self.supports_glass()
+    }
+    fn set_glass(&mut self, surface: SurfaceId, glass: &[Glass]) -> bool {
+        self.set_glass(surface, glass)
+    }
+    fn commit_as_it_is(&mut self, surface: SurfaceId) {
+        self.commit_as_it_is(surface)
+    }
+});
 #[cfg(all(target_os = "linux", feature = "x11"))]
 host_for!(anti_webui_x11::Ctx<'_>);
 #[cfg(all(target_os = "macos", feature = "macos"))]

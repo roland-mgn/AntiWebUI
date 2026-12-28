@@ -707,7 +707,9 @@ mod tests {
             let mut m = Props::new();
             m.insert(
                 key.into(),
-                zbus::zvariant::Value::from("sync-tag").try_to_owned().unwrap(),
+                zbus::zvariant::Value::from("sync-tag")
+                    .try_to_owned()
+                    .unwrap(),
             );
             assert_eq!(synchronous_hint(&m).as_deref(), Some("sync-tag"));
         }

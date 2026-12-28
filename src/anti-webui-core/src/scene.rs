@@ -547,6 +547,10 @@ pub enum Primitive {
     Layer(Layer),
     Shader(ShaderDraw),
     Backdrop(BackdropDraw),
+    /// What follows is on this plane of the window, until its `None`. Only in what is painted: see
+    /// [`crate::glass`].
+    Plane(Option<u8>),
+    Glass(Box<crate::glass::GlassDraw>),
 }
 
 /// Identifies a run of primitives across frames: one part of what a node paints.
