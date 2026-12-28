@@ -139,6 +139,8 @@
       <description summary="how big things look in it">
         What is behind it looks this many times as big across and down, but for
         what is up to "still" above and below its middle, which stays as it is.
+        With "still" above 0 only its left and right ends bend, so that a line of
+        words that it moves over keeps the edges of what it is on.
       </description>
       <arg name="across" type="fixed"/>
       <arg name="down" type="fixed"/>
