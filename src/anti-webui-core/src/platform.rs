@@ -57,6 +57,19 @@ pub struct ImeState {
 #[doc(hidden)]
 pub struct PopupId(pub u64);
 
+impl PopupId {
+    /// The surface of a plane over the window, which the platform treats like a popup that lets the
+    /// input through and that shows together with the window. See [`crate::glass`].
+    pub fn plane(plane: u8) -> Self {
+        // No node has the highest bit.
+        Self(1 << 63 | u64::from(plane))
+    }
+
+    pub fn is_plane(self) -> bool {
+        self.0 >> 8 == 1 << 55
+    }
+}
+
 /// What a popup is for, which decides how it behaves (see
 /// `docs/design/09-shadows-stacking-popups.md`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]

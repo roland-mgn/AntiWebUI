@@ -48,6 +48,7 @@ AntiWebUI は WebView に頼らず、wgpu による自前描画とネイティ�
 | 41 | [gpu-canvas](41-gpu-canvas.md) | `gpu_canvas`：利用者が wgpu で描く箱、core と renderer の分担、変更矩形と描くタイミング、専用の encoder と error scope、device が変わったとき、色空間、device の limits、何が描いているかを知る `gpu_info` |
 | 42 | [platform-web](42-platform-web.md) | ブラウザ（WebAssembly）：1 枚の canvas への重ね合わせと部分描画、WebGPU と WebGL 2、必要な分だけ取る Web フォント、見えない `textarea` の IME、クリップボード、スレッドの代わり、辞書、サイズの内訳、ページの作り方、できないこと |
 | 43 | [files](43-files.md) | ファイルの受け取り：貼り付けとドロップを 1 つの `on_files` で。パスのないブラウザでも同じ `ReceivedFile`、クリップボードの形式を選ぶ順、環境ごとの違い |
+| 44 | [liquid-glass](44-liquid-glass.md) | コンポジタが描くガラス、ウィンドウの上の面 |
 
 ## 用語
 

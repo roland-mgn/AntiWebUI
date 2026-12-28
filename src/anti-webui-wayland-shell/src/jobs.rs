@@ -265,10 +265,7 @@ impl JobServer {
 
     /// Removes a finished (or stale) job from the list.
     pub fn dismiss(&self, id: u32) {
-        let had = self
-            .0
-            .list
-            .with_untracked(|l| l.iter().any(|j| j.id == id));
+        let had = self.0.list.with_untracked(|l| l.iter().any(|j| j.id == id));
         if !had {
             return;
         }
@@ -281,7 +278,11 @@ impl JobServer {
 }
 
 impl Inner {
-    async fn register_job(&self, mut job: Job, hints: Option<&Props>) -> zbus::fdo::Result<OwnedObjectPath> {
+    async fn register_job(
+        &self,
+        mut job: Job,
+        hints: Option<&Props>,
+    ) -> zbus::fdo::Result<OwnedObjectPath> {
         if let Some(h) = hints {
             apply_v3_props(&mut job, h);
         }
@@ -291,10 +292,22 @@ impl Inner {
             .map_err(|e| zbus::fdo::Error::Failed(e.to_string()))?;
         let objects = self.conn.object_server();
         objects
-            .at(path_str.as_str(), ViewV3 { inner: self.clone_arc(), id })
+            .at(
+                path_str.as_str(),
+                ViewV3 {
+                    inner: self.clone_arc(),
+                    id,
+                },
+            )
             .await?;
         objects
-            .at(path_str.as_str(), ViewV2 { inner: self.clone_arc(), id })
+            .at(
+                path_str.as_str(),
+                ViewV2 {
+                    inner: self.clone_arc(),
+                    id,
+                },
+            )
             .await?;
         self.list.update(|l| l.push(job));
         Ok(path)
@@ -422,7 +435,10 @@ async fn sync_bus_names(inner: Arc<Inner>) {
                 if jv_owned {
                     let ks_res = inner
                         .conn
-                        .request_name_with_flags(KUISERVER_NAME, RequestNameFlags::DoNotQueue.into())
+                        .request_name_with_flags(
+                            KUISERVER_NAME,
+                            RequestNameFlags::DoNotQueue.into(),
+                        )
                         .await;
                     let ks_owned = matches!(
                         ks_res,
@@ -623,7 +639,8 @@ impl ViewV2 {
         } else {
             u32::from(!error_message.is_empty())
         };
-        self.inner.finish_job(self.id, error_code, error_message, None);
+        self.inner
+            .finish_job(self.id, error_code, error_message, None);
     }
 
     #[zbus(name = "setSuspended")]
@@ -924,7 +941,10 @@ mod tests {
         assert_eq!(job.info_message, "12 of 24 files");
         assert_eq!(job.label1_value, "/tmp/a.iso");
         assert_eq!(job.label2_value, "/home/user/Downloads");
-        assert_eq!(job.dest_url.as_deref(), Some("file:///home/user/Downloads/a.iso"));
+        assert_eq!(
+            job.dest_url.as_deref(),
+            Some("file:///home/user/Downloads/a.iso")
+        );
         assert_eq!(job.total_bytes, Some(1000));
         assert_eq!(job.processed_bytes, Some(450));
         assert_eq!(job.percent, Some(45));
@@ -959,7 +979,14 @@ mod tests {
 
     #[test]
     fn v3_error_code_marks_finished_and_blocks_suspend_overwrite() {
-        let mut job = Job::new(3, "org.kde.dolphin".into(), "Dolphin".into(), "".into(), 0, None);
+        let mut job = Job::new(
+            3,
+            "org.kde.dolphin".into(),
+            "Dolphin".into(),
+            "".into(),
+            0,
+            None,
+        );
         let props = prop_map(vec![
             ("errorCode", Value::from(123_u32)),
             ("errorMessage", Value::from("Disk full")),
@@ -977,8 +1004,18 @@ mod tests {
 
     #[test]
     fn v3_terminated_property_handles_clean_and_cancelled_completion() {
-        let mut clean = Job::new(4, "org.kde.dolphin".into(), "Dolphin".into(), "".into(), 0, None);
-        apply_v3_props(&mut clean, &prop_map(vec![("terminated", Value::from(true))]));
+        let mut clean = Job::new(
+            4,
+            "org.kde.dolphin".into(),
+            "Dolphin".into(),
+            "".into(),
+            0,
+            None,
+        );
+        apply_v3_props(
+            &mut clean,
+            &prop_map(vec![("terminated", Value::from(true))]),
+        );
         assert_eq!(clean.percent, Some(100));
         assert_eq!(
             clean.state,

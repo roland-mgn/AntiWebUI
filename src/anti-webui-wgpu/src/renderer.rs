@@ -2031,6 +2031,8 @@ impl Renderer {
             path_table,
         } = instances;
         match prim {
+            // What was painted is split by these before it gets here.
+            Primitive::Plane(_) | Primitive::Glass(_) => {}
             Primitive::Image(d) => self.push_picture(device, d, at, target, pictures, batches),
             Primitive::Video(d) => self.push_video(device, d, at, target, videos, batches),
             Primitive::Canvas(d) => self.push_canvas(device, d, at, target, pictures, batches),

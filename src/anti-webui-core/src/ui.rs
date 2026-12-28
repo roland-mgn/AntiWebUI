@@ -775,6 +775,25 @@ impl Ui {
         });
     }
 
+    /// Says whether the platform draws liquid glass, so that there are planes for it. See
+    /// [`crate::glass`].
+    #[doc(hidden)]
+    pub fn set_glass(&mut self, on: bool) {
+        crate::window::activate(self.window);
+        let changed = with_doc(|d| {
+            let changed = d.glass != on;
+            d.glass = on;
+            if changed {
+                d.dirty.content = true;
+                d.mark_paint();
+            }
+            changed
+        });
+        if changed {
+            crate::window::tell_glass(on);
+        }
+    }
+
     pub fn take_requests(&mut self) -> Vec<PlatformRequest> {
         crate::window::activate(self.window);
         with_doc(|d| std::mem::take(&mut d.requests))

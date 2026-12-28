@@ -342,9 +342,15 @@ struct Shown {
     decorations: Decorations,
     maximized: bool,
     active: bool,
+    glass: bool,
 }
 
-type ShownSignals = (Signal<Decorations>, Signal<bool>, Signal<bool>);
+type ShownSignals = (
+    Signal<Decorations>,
+    Signal<bool>,
+    Signal<bool>,
+    Signal<bool>,
+);
 
 /// What each window keeps of its own, besides the document.
 #[derive(Default)]
@@ -624,6 +630,7 @@ fn shown_signals() -> ShownSignals {
             signal(shown.decorations),
             signal(shown.maximized),
             signal(shown.active),
+            signal(shown.glass),
         )
     });
     INFO.with(|i| i.borrow_mut().signals = Some(signals));
@@ -633,23 +640,35 @@ fn shown_signals() -> ShownSignals {
 /// The platform told something of the window. Not while the document is borrowed.
 pub(crate) fn tell_decorations(decorations: Decorations) {
     INFO.with(|i| i.borrow_mut().shown.decorations = decorations);
-    if let Some((s, _, _)) = INFO.with(|i| i.borrow().signals) {
+    if let Some((s, ..)) = INFO.with(|i| i.borrow().signals) {
         s.set_if_changed(decorations);
     }
 }
 
 pub(crate) fn tell_maximized(on: bool) {
     INFO.with(|i| i.borrow_mut().shown.maximized = on);
-    if let Some((_, s, _)) = INFO.with(|i| i.borrow().signals) {
+    if let Some((_, s, ..)) = INFO.with(|i| i.borrow().signals) {
         s.set_if_changed(on);
     }
 }
 
 pub(crate) fn tell_active(on: bool) {
     INFO.with(|i| i.borrow_mut().shown.active = on);
-    if let Some((_, _, s)) = INFO.with(|i| i.borrow().signals) {
+    if let Some((_, _, s, _)) = INFO.with(|i| i.borrow().signals) {
         s.set_if_changed(on);
     }
+}
+
+pub(crate) fn tell_glass(on: bool) {
+    INFO.with(|i| i.borrow_mut().shown.glass = on);
+    if let Some((_, _, _, s)) = INFO.with(|i| i.borrow().signals) {
+        s.set_if_changed(on);
+    }
+}
+
+/// See [`crate::glass::glass_available`].
+pub(crate) fn glass() -> bool {
+    shown_signals().3.get()
 }
 
 /// What draws a window: [`gpu_info`]. See "gpu_info" in `docs/design/41-gpu-canvas.md`.

@@ -215,6 +215,9 @@ pub struct Node {
     pub overlay: Option<ShaderPaint>,
     /// What to make of what the node and its children paint. See `docs/design/16-filters.md`.
     pub filter: Option<Image>,
+    /// The plane it is on with all that is in it, and the glass under that. See [`crate::glass`].
+    pub plane: Option<u8>,
+    pub glass: std::sync::Arc<Vec<crate::glass::Glass>>,
 
     pub computed: ComputedStyle,
     pub resolved: Resolved,
@@ -309,6 +312,8 @@ impl Node {
             fill: None,
             overlay: None,
             filter: None,
+            plane: None,
+            glass: Default::default(),
             computed: ComputedStyle::default(),
             resolved: Resolved::default(),
             rect: RectI::default(),
@@ -577,6 +582,9 @@ pub struct Document {
     /// What each layer painted last, reused while the content is unchanged and the view stays
     /// inside the rectangle it covers.
     pub layer_contents: HashMap<NodeId, LayerMemo>,
+    /// The compositor draws glass, so there are planes.
+    pub glass: bool,
+    pub(crate) planes: crate::glass::Planes,
     /// Layers to paint again although `dirty.content` isn't set: a transform inside moved.
     pub stale_layers: HashSet<NodeId>,
     /// A transform or a cursor changed, so what is under the pointer may have too.
@@ -671,6 +679,8 @@ impl Default for Document {
             requests: Vec::new(),
             pending_focus: None,
             layer_contents: HashMap::new(),
+            glass: false,
+            planes: Default::default(),
             stale_layers: HashSet::new(),
             transform_moved: false,
             settling: false,

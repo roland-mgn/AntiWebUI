@@ -17,6 +17,7 @@ pub mod drawing;
 pub mod event;
 pub mod files;
 pub mod geometry;
+pub mod glass;
 pub mod images;
 pub mod layer;
 #[doc(hidden)]
@@ -69,6 +70,7 @@ pub mod prelude {
     };
     pub use crate::files::{FilesFrom, ReceivedFile};
     pub use crate::geometry::{PointF, RectF, RectI, Scale};
+    pub use crate::glass::{Glass, GlassClip, GlassPiece, glass_available};
     pub use crate::platform::{ImePurpose, Placement, PopupKind};
     pub use crate::reactive::{
         Binding, Memo, Owner, Signal, batch, create_root, effect, memo, on_cleanup, signal, untrack,

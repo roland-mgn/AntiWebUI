@@ -11,9 +11,12 @@ use crate::perf_overlay::{LAST_WORD, OverlayFeed};
 use crate::present::{Presented, Presenter};
 use anti_webui_core::Ui;
 use anti_webui_core::event::WindowEvent;
-use anti_webui_core::geometry::SizeI;
+use anti_webui_core::geometry::{PointI, RectI, SizeI};
+use anti_webui_core::glass::PlaneFrame;
 use anti_webui_core::layer::{LayerChange, LayerSpec};
-use anti_webui_core::platform::{PlatformRequest, PopupId, SurfaceId};
+use anti_webui_core::platform::{
+    Placement, PlatformRequest, PopupId, PopupKind, PopupParams, SurfaceId,
+};
 use anti_webui_core::time::Instant;
 use anti_webui_core::video::VideoTiming;
 use anti_webui_core::view::IntoView;
@@ -45,6 +48,8 @@ struct Runner {
     logical: SizeI,
     /// What a layer surface asks for, as its changes come; what is sent is [`LayerSpec::checked`].
     layer: Option<LayerSpec>,
+    /// The planes over the window that have a surface, and what was asked for it.
+    planes: Vec<(u8, PopupParams)>,
 }
 
 impl Runner {
@@ -62,6 +67,7 @@ impl Runner {
             asked: None,
             logical: SizeI::default(),
             layer: None,
+            planes: Vec::new(),
         }
     }
 
@@ -113,6 +119,7 @@ impl Runner {
         {
             self.ui.set_image_waker(waker);
             self.ui.set_platform_drag(ctx.supports_drag());
+            self.ui.set_glass(ctx.supports_glass());
         }
     }
 
@@ -175,6 +182,75 @@ impl Runner {
                 }
             }
         }
+    }
+
+    /// Shows what is over the window, before the window: both apply with its commit. Whether something
+    /// of it changed.
+    fn present_planes(&mut self, ctx: &mut impl Host, planes: Vec<PlaneFrame>) -> bool {
+        let there = |n: u8| planes.iter().any(|p| p.plane == n);
+        let gone: Vec<u8> = self
+            .planes
+            .iter()
+            .map(|p| p.0)
+            .filter(|n| !there(*n))
+            .collect();
+        let mut changed = !gone.is_empty();
+        for n in gone {
+            self.forget_popup(ctx, PopupId::plane(n));
+            ctx.close_popup(PopupId::plane(n));
+            self.planes.retain(|p| p.0 != n);
+        }
+        for PlaneFrame {
+            plane,
+            scene,
+            glass,
+        } in planes
+        {
+            let id = PopupId::plane(plane);
+            let params = PopupParams {
+                id,
+                parent: None,
+                kind: PopupKind::Tooltip,
+                placement: Placement::default(),
+                anchor: RectI::default(),
+                gap: 0,
+                wanted: self.logical,
+                buffer: SizeI::new(scene.width as i32, scene.height as i32),
+                logical: self.logical,
+                geometry: RectI::default(),
+                position: Some(PointI::default()),
+            };
+            match self.planes.iter_mut().find(|p| p.0 == plane) {
+                Some(p) if p.1 == params => {}
+                Some(p) => {
+                    p.1 = params.clone();
+                    ctx.update_popup(params);
+                }
+                None => {
+                    self.planes.push((plane, params.clone()));
+                    ctx.show_popup(params);
+                }
+            }
+            let surface = SurfaceId::Popup(id);
+            // It gets its surface once the window has a picture, with the next frame.
+            if ctx.raw_handles(surface).is_none() {
+                ctx.request_redraw();
+                continue;
+            }
+            let glass = ctx.set_glass(surface, &glass);
+            let presented = match &mut self.presenter {
+                Some(p) => p.present(ctx, surface, scene),
+                None => Presented::Unchanged,
+            };
+            if presented != Presented::Yes && glass {
+                ctx.commit_as_it_is(surface);
+            }
+            if presented == Presented::Retry {
+                ctx.request_redraw_after(std::time::Duration::from_millis(4));
+            }
+            changed |= glass || presented == Presented::Yes;
+        }
+        changed
     }
 
     /// What is on a popup and what closes with it has to go before their surfaces.
@@ -300,9 +376,14 @@ impl Runner {
             trace.token,
             own,
         );
+        let planes = self.present_planes(ctx, std::mem::take(&mut frame.planes));
         let presenter = self.presenter.as_mut().unwrap();
         presenter.trace_next(trace);
-        let window = presenter.present(ctx, SurfaceId::Window, frame.window);
+        let mut window = presenter.present(ctx, SurfaceId::Window, frame.window);
+        if planes && window == Presented::Unchanged {
+            ctx.commit_as_it_is(SurfaceId::Window);
+            window = Presented::Yes;
+        }
         if presenter.take_video_import_failed() {
             self.ui.video_use_memory();
         }

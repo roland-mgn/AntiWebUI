@@ -450,7 +450,10 @@ mod in_place_tests {
 
     #[test]
     fn only_the_parameters_are_read_in_place() {
-        assert_eq!(in_place("params.a+f(params)"), "aw_params[aw_index].a+f(aw_params[aw_index])");
+        assert_eq!(
+            in_place("params.a+f(params)"),
+            "aw_params[aw_index].a+f(aw_params[aw_index])"
+        );
         for same in ["my_params.a", "params2", "b.params", ""] {
             assert_eq!(in_place(same), same);
         }

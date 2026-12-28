@@ -32,6 +32,8 @@ const SCROLLBAR_WIDTH: f32 = 6.0;
 #[derive(Debug, Default)]
 pub struct Frame {
     pub window: Scene,
+    /// What is over the window with glass under it, the lowest first.
+    pub planes: Vec<crate::glass::PlaneFrame>,
     pub popups: Vec<(PopupId, Scene)>,
     /// What shows with the pointer for something being dragged, when it isn't in the window.
     pub drag_icon: Option<DragIconFrame>,
@@ -455,13 +457,20 @@ pub fn paint_document(doc: &mut Document, now: Instant) -> Frame {
     doc.layer_contents = new_layers;
     doc.images.get_mut().end_frame();
     doc.stale_layers.clear();
+    let mut window = window.unwrap_or_default();
+    let mut planes = Vec::new();
+    if doc.glass {
+        let scale = doc.scale.as_f32();
+        (window, planes) = doc.planes.split(window, scale);
+    }
     doc.settling = !settling.is_empty();
     for id in settling {
         // They hold it as it was shown, and it is about to be shown differently.
         mark_outer_layers_stale(doc, id);
     }
     Frame {
-        window: window.unwrap_or_default(),
+        window,
+        planes,
         popups,
         drag_icon,
     }
@@ -1107,12 +1116,19 @@ impl Painter<'_> {
         if opacity <= 0.0 {
             return;
         }
+        let plane = node.plane.filter(|_| doc.glass);
+        if plane.is_some() {
+            self.scene.primitives.push(Primitive::Plane(plane));
+        }
         if node.transformed {
             self.transformed_layer(id, opacity, cull);
         } else if is_layer(doc, id) {
             self.faded_layer(id, opacity, cull);
         } else {
             self.node_body(id, opacity, cull);
+        }
+        if plane.is_some() {
+            self.scene.primitives.push(Primitive::Plane(None));
         }
     }
 
@@ -1445,6 +1461,22 @@ impl Painter<'_> {
                 cut_radii,
                 inset: false,
             }));
+        }
+        if self.doc.glass && !node.glass.is_empty() {
+            let (at, scale) = (node.abs.origin(), self.doc.scale.as_f64());
+            let at = Affine {
+                a: scale,
+                d: scale,
+                ..Affine::translation(at.x as f64, at.y as f64)
+            };
+            self.scene
+                .primitives
+                .push(Primitive::Glass(Box::new(crate::glass::GlassDraw {
+                    glass: node.glass.clone(),
+                    at,
+                    clip: clip.rect,
+                    opacity,
+                })));
         }
         if let Some(paint) = &node.fill {
             let draw = self.shader_draw(node, radii, paint, opacity);

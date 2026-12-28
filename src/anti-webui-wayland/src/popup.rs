@@ -48,6 +48,8 @@ pub(crate) struct Popup {
     /// The same in physical pixels, the way the core knows it.
     pub origin: PointI,
     repositions: u32,
+    /// Of a plane.
+    pub glass: Option<crate::glass::SurfaceGlass>,
 }
 
 /// `xdg_positioner`'s anchor and gravity, and how to deal with not fitting on the screen: first the
@@ -162,13 +164,19 @@ impl State {
         // A lock surface can't be the parent of an xdg popup: its menus are subsurfaces too.
         let locked = matches!(self.role, crate::state::SurfaceRole::Lock(_));
         let role = match (params.kind, &self.subcompositor, params.position) {
-            (kind, Some(sub), Some(_)) if kind == PopupKind::Bubble || locked => {
+            (kind, Some(sub), Some(_)) if kind == PopupKind::Bubble || locked || id.is_plane() => {
                 let Some(parent) = self.surface_of(params.parent) else {
                     surface.destroy();
                     return;
                 };
                 let role = sub.get_subsurface(&surface, parent, &self.qh, ());
-                role.set_desync();
+                if id.is_plane() {
+                    // What is on it shows together with what is below it.
+                    role.set_sync();
+                    self.place_plane(id, &role);
+                } else {
+                    role.set_desync();
+                }
                 Role::Sub(role)
             }
             _ => {
@@ -221,12 +229,23 @@ impl State {
                 offset: PointI::default(),
                 origin: PointI::default(),
                 repositions: 0,
+                glass: None,
             },
         );
         self.apply_popup_surface(id);
         self.popups[&id].surface.commit();
         if matches!(self.popups[&id].role, Role::Sub(_)) {
             self.place_subsurface(id);
+        }
+    }
+
+    /// A new surface is over all others, but a plane goes under those that are higher.
+    fn place_plane(&self, id: PopupId, role: &wl_subsurface::WlSubsurface) {
+        let above = (self.popups.iter())
+            .filter(|(p, _)| p.is_plane() && p.0 > id.0)
+            .min_by_key(|(p, _)| p.0);
+        if let Some((_, p)) = above {
+            role.place_below(&p.surface);
         }
     }
 
@@ -324,9 +343,12 @@ impl State {
         for child in self.popups_attached_to(id) {
             self.close_popup(child);
         }
-        let Some(p) = self.popups.remove(&id) else {
+        let Some(mut p) = self.popups.remove(&id) else {
             return;
         };
+        if let Some(glass) = p.glass.take() {
+            glass.destroy();
+        }
         if self.pointer_surface == SurfaceId::Popup(id) {
             self.pointer_surface = SurfaceId::Window;
         }
